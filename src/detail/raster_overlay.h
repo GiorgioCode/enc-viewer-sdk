@@ -5,7 +5,7 @@
 #pragma once
 
 #include "geo_types.h"
-#include <GL/gl.h>
+#include "opengl.h"
 #include <array>
 #include <cstdint>
 #include <filesystem>

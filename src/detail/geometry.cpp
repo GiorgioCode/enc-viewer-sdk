@@ -3,7 +3,12 @@
 // Contiene la implementación de esta responsabilidad.
 
 #include "geometry.h"
+#ifdef __APPLE__
+#define GL_SILENCE_DEPRECATION
+#include <OpenGL/glu.h>
+#else
 #include <GL/glu.h>
+#endif
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -13,6 +18,11 @@
 namespace enc::detail {
 
 namespace {
+#ifdef __APPLE__
+using TessCallback = void (*)();
+#else
+using TessCallback = _GLUfuncptr;
+#endif
 // Datos temporales que deben sobrevivir a todos los callbacks de una teselación.
 struct TessContext {
     Polygon* polygon = nullptr;
@@ -109,10 +119,10 @@ void triangulate(Polygon& polygon) {
         return;
     TessContext context;
     context.polygon = &polygon;
-    gluTessCallback(tess, GLU_TESS_BEGIN_DATA, reinterpret_cast<_GLUfuncptr>(tessBegin));
-    gluTessCallback(tess, GLU_TESS_VERTEX_DATA, reinterpret_cast<_GLUfuncptr>(tessVertex));
-    gluTessCallback(tess, GLU_TESS_END_DATA, reinterpret_cast<_GLUfuncptr>(tessEnd));
-    gluTessCallback(tess, GLU_TESS_COMBINE_DATA, reinterpret_cast<_GLUfuncptr>(tessCombine));
+    gluTessCallback(tess, GLU_TESS_BEGIN_DATA, reinterpret_cast<TessCallback>(tessBegin));
+    gluTessCallback(tess, GLU_TESS_VERTEX_DATA, reinterpret_cast<TessCallback>(tessVertex));
+    gluTessCallback(tess, GLU_TESS_END_DATA, reinterpret_cast<TessCallback>(tessEnd));
+    gluTessCallback(tess, GLU_TESS_COMBINE_DATA, reinterpret_cast<TessCallback>(tessCombine));
     gluTessNormal(tess, 0, 0, 1);
     // La regla impar conserva los huecos sin depender de la orientación de sus anillos.
     gluTessProperty(tess, GLU_TESS_WINDING_RULE, GLU_TESS_WINDING_ODD);

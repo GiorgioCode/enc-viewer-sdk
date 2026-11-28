@@ -1,39 +1,38 @@
-' lifecycle.puml — Propiedad y vida de las imágenes CPU y texturas del contexto anfitrión.
-' El cierre explícito permite destruir escenas sin llamadas OpenGL desde sus destructores.
+' lifecycle.puml — Datos CPU, texturas diferidas y liberación explícita.
 @startuml
-title ENC SDK — vida del contexto y los recursos
+title Recursos gráficos · propiedad y cierre
 skinparam shadowing false
-actor "Anfitrión" as host
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #243B53
+skinparam ArrowColor #486581
+skinparam NoteBackgroundColor #FFF8E8
+actor "Aplicación" as app
 participant Viewer
 participant "Datos CPU" as cpu
-participant "Cola GPU" as queue
-participant "Contexto OpenGL" as gl
-host -> Viewer : construir / loadFolder / addGeoTiff
-Viewer -> cpu : leer, reproyectar y guardar RGBA
-note right of cpu : Todavía no requiere contexto.
-host -> gl : crear y activar contexto
-host -> Viewer : render(target)
-Viewer -> gl : crear textura y dibujar
-Viewer -> queue : registrar textura viva
-host -> Viewer : removeRaster(id)
-Viewer -> cpu : liberar imagen retirada
-Viewer -> queue : encolar textura retirada
-note right of queue : removeRaster no llama OpenGL.
-host -> Viewer : render(target)
-Viewer -> queue : recoger retiradas
-queue -> gl : eliminar texturas retiradas
-Viewer -> gl : dibujar capas restantes
-host -> Viewer : releaseGraphicsResources()
-Viewer -> queue : retirar y liberar todas las texturas
-queue -> gl : glDeleteTextures
-note right of cpu : Los datos restantes permiten otra subida.
-host -> gl : destruir contexto
-host -> Viewer : destruir instancia
+participant "Texturas GPU" as gpu
+participant "Contexto" as gl
+app -> Viewer : loadFolder() / addGeoTiff()
+Viewer -> cpu : conservar geometrías y RGBA
+note over Viewer, cpu : Carga sin contexto gráfico.
+app -> gl : crear y activar
+app -> Viewer : render(target)
+Viewer -> gpu : crear texturas de forma diferida
+Viewer -> gl : dibujar y restaurar estado
+app -> Viewer : removeRaster(id)
+Viewer -> cpu : retirar imagen
+Viewer -> Viewer : encolar textura para eliminación
+note over Viewer : La retirada no llama OpenGL.
+app -> Viewer : render(target)
+Viewer -> gpu : eliminar texturas pendientes
+app -> Viewer : releaseGraphicsResources()
+Viewer -> gpu : liberar todas las texturas, incluido atlas
+note over app, gl : El contexto propietario sigue activo.
+app -> gl : destruir contexto
+app -> Viewer : destruir instancia
 Viewer -> cpu : liberar datos
-note right of Viewer : El destructor no llama OpenGL.
-note bottom
-  El atlas de texto comparte el ciclo CPU/GPU de las imágenes.
-  ChartStreamer se cancela y espera su trabajador al destruirse.
-  Los contactos sólo utilizan datos CPU y sobreviven al cambio de cartas.
+note over Viewer
+  El destructor no llama OpenGL.
+  La liberación explícita conserva datos CPU:
+  pueden renderizarse después en otro contexto.
 end note
 @enduml

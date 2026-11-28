@@ -1,45 +1,40 @@
-' loading.puml — Secuencia de indexación y carga transaccional de una colección ENC.
-' Explica actualizaciones, progreso, cancelación y confirmación de la nueva escena.
+' loading.puml — Preparación y sustitución transaccional de cartas.
 @startuml
-title ENC SDK — indexación y carga
+title Carga directa · catálogo y escena independientes
 skinparam shadowing false
-actor "Anfitrión" as host
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #243B53
+skinparam ArrowColor #486581
+skinparam NoteBackgroundColor #FFF8E8
+actor "Aplicación" as app
 participant Catalog
-participant "Sistema de archivos" as fs
-participant "GDAL S57" as gdal
 participant Viewer
-participant "Escena temporal" as staging
-host -> Catalog : scan(carpeta)
-Catalog -> fs : recorrer .000 / normalizar / ordenar
-loop cada base
-  Catalog -> fs : buscar actualizaciones vecinas
-  Catalog -> gdal : abrir base con UPDATES=APPLY
-  gdal --> Catalog : DSID, escala y cobertura M_COVR
-  Catalog -> host : progreso / posibilidad de cancelar
-end
-Catalog --> host : Status + catálogo consultable
-host -> Catalog : query(región) / cells()
-Catalog --> host : celdas elegidas
-host -> Viewer : loadCells(rutas)
+participant "GDAL / preparación CPU" as reader
+app -> Catalog : scan(fuente)
+Catalog -> reader : inspeccionar bases y actualizaciones
+reader --> Catalog : metadatos y cobertura
+Catalog --> app : Status y catálogo
+app -> Catalog : query(región)
+Catalog --> app : rutas elegidas
+app -> Viewer : loadCells(rutas, opciones)
 loop cada celda
-  Viewer -> host : progreso / posibilidad de cancelar
-  Viewer -> gdal : leer atributos y geometrías
-  gdal --> Viewer : objetos WGS84
-  Viewer -> staging : copiar / teselar / conservar cobertura
+  Viewer -> app : progreso (false solicita cancelación)
+  Viewer -> reader : leer, copiar geometrías y teselar
+  reader --> Viewer : celda candidata y diagnósticos
 end
-alt cancelación o fallo estricto
-  Viewer -> staging : descartar
-  Viewer --> host : error; escena anterior conservada
-else carga confirmada
-  Viewer -> staging : decodificar símbolos y asociar equipos
-  Viewer -> Viewer : reemplazar ENC / invalidar FeatureId
-  Viewer -> Viewer : conservar TIFF, contactos y preferencias
-  Viewer -> Viewer : encuadrar y reconstruir ecos simulados
-  Viewer --> host : Status + diagnósticos
+alt fallo estricto o cancelación
+  Viewer -> Viewer : descartar colección candidata
+  Viewer --> app : Status; colección anterior conservada
+else colección aceptada
+  Viewer -> Viewer : sustituir ENC e invalidar FeatureId
+  Viewer -> Viewer : conservar imágenes, sensores y preferencias
+  opt fitView = true
+    Viewer -> Viewer : encuadrar colección
+  end
+  Viewer --> app : Status y diagnósticos
 end
-note over Viewer
-  ChartStreamer reutiliza esta preparación CPU
-  y confirma desde poll, sin cambiar la cámara.
-  Ver streaming.puml para el recorrido por región.
+note over Viewer, reader
+  Todo este recorrido es CPU; no requiere contexto gráfico.
+  allowPartial permite aceptar celdas válidas con diagnósticos.
 end note
 @enduml

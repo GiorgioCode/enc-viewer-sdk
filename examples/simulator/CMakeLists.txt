@@ -1,0 +1,27 @@
+# CMakeLists.txt — Simulador gráfico consumidor del SDK, también compilable contra el paquete instalado.
+cmake_minimum_required(VERSION 3.16)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    project(enc_simulator LANGUAGES CXX)
+    find_package(EncSDK 0.3 REQUIRED CONFIG)
+    find_package(OpenGL REQUIRED)
+    find_package(glfw3 3.3 REQUIRED)
+endif()
+set(IMGUI_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../third_party/imgui")
+add_library(enc-simulator-ui STATIC
+    ${IMGUI_DIR}/imgui.cpp ${IMGUI_DIR}/imgui_draw.cpp
+    ${IMGUI_DIR}/imgui_tables.cpp ${IMGUI_DIR}/imgui_widgets.cpp
+    ${IMGUI_DIR}/backends/imgui_impl_glfw.cpp ${IMGUI_DIR}/backends/imgui_impl_opengl2.cpp)
+target_include_directories(enc-simulator-ui PUBLIC ${IMGUI_DIR} ${IMGUI_DIR}/backends)
+target_link_libraries(enc-simulator-ui PUBLIC glfw OpenGL::GL)
+target_compile_features(enc-simulator-ui PUBLIC cxx_std_17)
+add_executable(enc-simulator main.cpp simulator.cpp interface.cpp ../common/radar_scenario.cpp)
+target_link_libraries(enc-simulator PRIVATE enc::viewer enc-simulator-ui)
+if(DEFINED enc_sdk_SOURCE_DIR)
+    target_compile_definitions(enc-simulator PRIVATE ENC_SIM_CHARTS="${enc_sdk_SOURCE_DIR}/sample-charts")
+endif()
+if(APPLE)
+    target_compile_definitions(enc-simulator PRIVATE GL_SILENCE_DEPRECATION)
+endif()
+if(NOT MSVC)
+    target_compile_options(enc-simulator PRIVATE -Wall -Wextra -Wpedantic)
+endif()

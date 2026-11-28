@@ -1,63 +1,45 @@
-' architecture.puml — Responsabilidades públicas, privadas y de la aplicación anfitriona.
-' Fuente editable del gráfico de arquitectura de la biblioteca y sus consumidores.
+' architecture.puml — Límites de responsabilidad y dependencias del SDK.
 @startuml
-title ENC SDK — integración en otro proyecto
-left to right direction
-skinparam componentStyle rectangle
+title ENC Viewer SDK · responsabilidades de integración
+top to bottom direction
 skinparam shadowing false
-package "Aplicación anfitriona" {
-  component "Ventana, contexto y FBO" as host
-  component "Entrada, interfaz y reloj" as ui
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #243B53
+skinparam ArrowColor #486581
+skinparam NoteBackgroundColor #FFF8E8
+skinparam componentStyle rectangle
+skinparam defaultFontName SansSerif
+skinparam nodesep 25
+skinparam ranksep 30
+package "Aplicación consumidora" #EEF4FA {
+  component "Ventana y contexto\nFramebuffer y eventos" as host
+  component "Adaptadores de datos\nSensores reales o simulados" as adapters
+  component "Bucle de actualización\nReloj e interfaz" as loop
 }
-package "API pública · include/enc" {
-  component "Catalog\nÍndice y consultas" as catalog
-  component "Viewer\nEscena, cámara y capas" as viewer
-  component "ChartStreamer\nRegiones y caché CPU" as streamer
-  component "Contact / OwnShip\nInformes y estado relativo" as contacts
-  component "Portrayal\nReglas y diccionarios" as portrayal
-  component "Symbols / tipos\nDescriptores y diagnósticos" as types
+package "SDK · enc::viewer" #EFF8F2 {
+  component "API pública\nCatalog · Viewer · ChartStreamer" as api
+  component "Datos y evaluación\nCartas · CCRP · contactos · capas" as model
+  component "Presentación\nCámara · reglas · renderizado" as draw
 }
-package "Implementación privada · src" {
-  component "Lectura y geometría" as data
-  component "Estilo y símbolos" as symbols
-  component "Mosaico y etiquetas" as mosaic
-  component "Estado y símbolos de contactos" as tracking
-  component "GeoTIFF y radar" as overlays
-  component "Renderizador\nGuarda y restaura estado GL" as renderer
-  component "Mundo incorporado" as world
+package "Dependencias nativas" #FAF4EB {
+  component "GDAL / GEOS\nLectura y reproyección" as gdal
+  component "OpenGL / GLU\nDibujo y teselación" as gl
 }
-component "GDAL / S57 / GEOS / reproyección" as gdal
-component "OpenGL compatibilidad / GLU" as gl
-ui --> catalog
-ui --> viewer
-ui --> streamer
-ui --> contacts : sensores del anfitrión
-streamer --> viewer : poll / confirmar revisión
-streamer --> catalog : copia de instantánea
-streamer --> data : trabajador CPU
-viewer --> contacts
-viewer --> portrayal
-host --> viewer : contexto vigente / región
-viewer --> types
-catalog --> types
-catalog --> gdal
-viewer --> data
-viewer --> symbols
-viewer --> mosaic
-viewer --> tracking
-viewer --> overlays
-viewer --> renderer
-data --> gdal
-data --> gl : teselación GLU
-data --> world
-overlays --> gdal : TIFF
-renderer --> gl
-renderer --> symbols
-renderer --> overlays
-renderer --> mosaic
-renderer --> tracking
-note bottom of viewer
-  La biblioteca no crea ventanas ni usa GLFW.
-  El ejemplo GLFW consume esta misma API.
+host --> loop
+adapters --> loop : informes WGS84
+loop --> api : llamadas serializadas
+api --> model
+api --> draw
+model --> gdal
+draw --> gl
+model --> gl : teselación CPU (GLU)
+model --> draw : estado de escena
+note bottom of loop
+  GLFW, ImGui y los generadores de ejemplo
+  pertenecen a los ejecutables consumidores.
+end note
+note bottom of api
+  Cabeceras sin tipos GDAL ni OpenGL.
+  La aplicación posee el contexto y el reloj.
 end note
 @enduml

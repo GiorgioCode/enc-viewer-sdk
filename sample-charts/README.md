@@ -1,9 +1,21 @@
-# Sample NOAA ENC cells
+# Cartas NOAA de ejemplo
 
-These official NOAA S-57 ENC packages were downloaded on 2026-11-26 and unpacked here. The application recursively indexes the `.000` base cells at startup; each cell's update files are kept beside it.
+Este directorio contiene tres paquetes oficiales NOAA ENC S-57, descargados el
+26 de noviembre de 2026 y conservados con sus bases `.000`, actualizaciones y
+avisos originales. Se utilizan como datos de prueba para lectura, consultas y
+renderizado; no forman parte del paquete binario del SDK.
 
-- `US5BOSCC`: Boston Inner Harbor, Charles River and Neponset River entrance to Old Harbor. [NOAA ZIP](https://www.charts.noaa.gov/ENCs/US5BOSCC.zip)
-- `US5BOSCD`: President Roads to Boston Inner Harbor. [NOAA ZIP](https://www.charts.noaa.gov/ENCs/US5BOSCD.zip)
-- `US5BOSDC`: Boston Inner Harbor to Mystic River and Chelsea River. [NOAA ZIP](https://www.charts.noaa.gov/ENCs/US5BOSDC.zip)
+| Celda | Región | Paquete de origen |
+| --- | --- | --- |
+| `US5BOSCC` | Boston Inner Harbor, Charles River y entrada de Neponset River a Old Harbor. | [NOAA US5BOSCC](https://www.charts.noaa.gov/ENCs/US5BOSCC.zip) |
+| `US5BOSCD` | President Roads a Boston Inner Harbor. | [NOAA US5BOSCD](https://www.charts.noaa.gov/ENCs/US5BOSCD.zip) |
+| `US5BOSDC` | Boston Inner Harbor a Mystic River y Chelsea River. | [NOAA US5BOSDC](https://www.charts.noaa.gov/ENCs/US5BOSDC.zip) |
 
-Source: [NOAA ENC download page](https://charts.noaa.gov/ENCs/ENCs.shtml). These samples are for software testing and visualization, not navigation. Consult NOAA's current products and terms before operational use.
+Conservar cada actualización junto a su base para reproducir las pruebas. La
+aplicación decide cuándo indexar este directorio; la biblioteca no realiza un
+escaneo automático al iniciar.
+
+La [página de descargas NOAA](https://charts.noaa.gov/ENCs/ENCs.shtml) identifica
+la fuente. Los archivos locales son muestras históricas para desarrollo y no se
+mantienen al día como producto cartográfico operativo. Sus avisos `README.TXT` y
+`USERAGREEMENT.TXT` se conservan sin modificaciones.

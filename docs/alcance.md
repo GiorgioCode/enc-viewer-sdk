@@ -1,54 +1,61 @@
-# Alcance de la prueba de concepto
+# Alcance, requisitos y limitaciones
 
-Esta biblioteca permite integrar la visualización ENC en una aplicación anfitriona.
-El repositorio incluye el motor, sus recursos y ejemplos de implementación.
+ENC Viewer SDK es una biblioteca de visualización y consulta cartográfica. Puede
+formar parte de una aplicación de navegación, análisis o simulación, pero no
+proporciona por sí sola las funciones operativas ni la certificación de un ECDIS.
+Esta guía reúne las condiciones que deben evaluarse antes de adoptar la biblioteca.
 
-## Implementado
+## Entorno de integración
 
-Indexación explícita de carpetas y bases, metadatos DSID, actualizaciones GDAL,
-consultas de cobertura, inventario JSON, lectura y teselación, selección y
-atributos, cámara, simbología vectorial por atributos, presentación día/noche,
-varias imágenes TIFF, radar simulado/externo y composición en contexto ajeno.
-Incluye mosaico por cobertura, control de escala, reglas configurables, etiquetas
-UTF-8, profundidad condicional básica, proyección Mercator/local con giro e
-historial, carga progresiva con caché RAM y contactos múltiples AIS/radar.
-
-La simbología utiliza identidad de celda por ruta completa, referencias LNAM_REFS
-para asociar equipos y asociación por posición como alternativa. Incluye sectores
-luminosos esquemáticos, rocas por nivel de agua, controles de presentación y
-un catálogo de 44 ejemplos visuales.
-
-## Límites para planificar la integración
-
-| Área | Límite actual |
+| Componente | Requisito |
 | --- | --- |
-| OpenGL | Escritorio 2.1 o superior con compatibilidad. No OpenGL ES, WebGL ni core. |
-| Proyección | Equirectangular local y Mercator hasta ±85.05112878°, con giro y antimeridiano. Sin proyección polar ni transformación geodésica de navegación. |
-| Lectura | Síncrona o trabajador `ChartStreamer`; cancelación entre celdas, sin interrumpir GDAL dentro de una celda. API del anfitrión serializada. |
-| Colecciones grandes | Caché LRU CPU con presupuesto estimado; escena y temporales consumen RAM adicional. Sin caché persistente ni motor por teselas. |
-| Mosaico | Cobertura S-57 y preferencia por escala/propósito. Sin catálogo remoto, actualización automática ni validación de continuidad hidrográfica. |
-| Índice | Recorrido y refresco explícitos; JSON informativo, sin caché persistente recargable ni vigilante automático. |
-| Símbolos | Subconjunto visual propio, sin biblioteca IHO S-52 completa, presentación condicional completa ni auditoría de conformidad. |
-| Texto | Atlas UTF-8 con latín extendido, griego, cirílico y puntuación; glifo alternativo para otros caracteres. Sin shaping, CJK ni escritura de derecha a izquierda. |
-| Escala y seguridad | Escala local según calibración física aportada, SCAMIN/SCAMAX, contornos y peligros básicos. Sin marea, calado, margen bajo quilla o vigilancia de ruta. |
-| Luces | Arcos esquemáticos y una luz asociada por estructura en el modelo actual; sin simulación de períodos o alcance luminoso físico. |
-| GeoTIFF | Una previsualización de hasta 2048×2048 por imagen; WGS84 como destino. Dividir rasters que crucen antimeridiano o polos. |
-| Radar | Un PPI por escena. Simulación visual, sin propagación, sombras de costa ni dinámica naval. El anfitrión aporta los ecos externos geográficos. |
-| Contactos | AIS/radar/asociados con estados, vectores e historial; el anfitrión aporta tracking y asociación. Sin decodificador AIS/NMEA, ARPA, alertas sonoras ni gestión de alertas de puente. |
-| CPA/TCPA | Aproximación local de velocidad constante; sin predicción de maniobra, curvas de giro o evaluación anticolisión validada. |
-| Presentación OMI | Subconjunto de símbolos de contactos y buque propio, documentado por tabla de trazabilidad; sin conformidad completa ni ensayos/certificación. |
-| Recursos gráficos | Una instancia usa un contexto a la vez y requiere liberación explícita antes de destruirlo o transferirlo. |
-| Estado GL avanzado | Contrato de compatibilidad probado con FBO, shader, texturas y PBO. No usarlo dentro de transform feedback, listas o primitivas abiertas del anfitrión. |
-| Distribución | Biblioteca estática y API C++17 inicial. No ABI C, bindings Python ni promesa de ABI binaria entre toolchains/versiones. |
-| Plataformas | Verificado en Linux/Mesa; otros controladores y sistemas requieren validación de integración. |
+| Lenguaje y compilación | C++17 y CMake ≥ 3.16. Los presets incluidos requieren CMake ≥ 3.21. |
+| Cartografía y reproyección | GDAL ≥ 3.0, controlador S57 y soporte GEOS. |
+| Gráficos | OpenGL de escritorio ≥ 2.1 con funcionalidad de compatibilidad y GLU. |
+| Ventana y eventos | A cargo de la aplicación. Los ejemplos utilizan GLFW ≥ 3.3. |
+| Pruebas gráficas automatizadas | EGL/Mesa en Linux; no es una dependencia del SDK. |
+| Distribución | Biblioteca estática, cabeceras y paquete CMake `EncSDK`; target `enc::viewer`. |
 
-Las cartas incluidas sirven como fixtures de prueba. La aplicación no ofrece
-funciones de navegación certificada, cálculo de derrota o validación operativa
-para reemplazar un sistema ECDIS.
+El repositorio incluye un workflow para GCC/Clang y Mesa en Linux y se ha validado
+localmente en macOS con contexto OpenGL 2.1. Esto no equivale a una matriz exhaustiva
+de controladores y plataformas. Windows y otros entornos requieren validación
+específica. OpenGL ES, WebGL y los contextos de perfil core quedan fuera del contrato.
 
-Los contratos y opciones se detallan en [visualización](visualizacion.md),
-[carga progresiva](carga-progresiva.md) y [contactos](contactos.md). El
-[ejemplo avanzado](../examples/advanced/README.md) permite explorar su integración.
+## Funciones y límites
 
-El código y la documentación propios se distribuyen bajo [MIT](../LICENSE).
-Los datos externos conservan sus [avisos y condiciones](../THIRD_PARTY_NOTICES.md).
+| Área | Funciones disponibles | Límite que afecta a la integración |
+| --- | --- | --- |
+| S-57 | Catálogo de bases `.000`, DSID, cobertura, geometrías, atributos y actualizaciones contiguas mediante GDAL. | Sin descarga, catálogo remoto ni actualización automática. El inventario JSON no es una caché recargable. |
+| Carga | Operaciones síncronas transaccionales y `ChartStreamer` en segundo plano. | Cancelación entre celdas; una lectura GDAL en curso termina antes de cancelarse. |
+| Memoria | Caché LRU CPU por región. | El presupuesto estima entradas de caché, no la memoria total. Sin almacenamiento persistente ni motor cartográfico por teselas. |
+| Presentación | Mosaico, categorías, escala, reglas por clase, símbolos por atributos, etiquetas y paleta día/noche. | Subconjunto propio; sin biblioteca S-52 ni presentación condicional completas. |
+| Profundidad | Umbrales, contorno disponible igual o más profundo y resaltado básico de peligros. | Sin marea, calado, margen bajo quilla, vigilancia de derrota ni evaluación de seguridad de navegación. |
+| Texto | Atlas incorporado: latín extendido, griego, cirílico y puntuación. | Sin composición tipográfica compleja, CJK ni escritura de derecha a izquierda. Los caracteres no incluidos usan un glifo sustituto. |
+| Luces | Asociación por referencias o posición y sectores esquemáticos. | Una luz asociada por estructura en el modelo actual; sin períodos ni alcance luminoso físico. |
+| Cámara | Equirectangular local y Mercator, giro y antimeridiano. | Mercator se limita a ±85.05112878°. Sin proyección polar; la cámara no constituye un motor geodésico de navegación. |
+| GeoTIFF | RGB/RGBA, grises, paletas, transparencia y reproyección a WGS84. | Previsualización de hasta 2048 píxeles por lado. Las imágenes que cruzan el antimeridiano deben dividirse. |
+| Radar | Un PPI con barrido, anillos y ecos WGS84 externos. | Sin adquisición de vídeo, protocolos, detección de blancos ni generación de mediciones en el SDK. |
+| Contactos | AIS, radar y asociados; estados, selección, vectores, historial y CPA/TCPA local. | El seguimiento y la asociación proceden de la aplicación. Sin decodificación AIS/NMEA, ARPA ni gestión de alertas de puente. |
+| Buque propio | Dimensiones, CCRP, sensores, norte/proa arriba y predicción a SOG/ROT constantes. | Sin fusión, selección automática de sensores ni control de antigüedad de informes propios. Sin dinámica de timón, inercia o corriente. |
+| Recursos gráficos | Renderizado en el framebuffer activo y liberación explícita. | Una instancia utiliza un contexto a la vez. La aplicación garantiza su identidad y su hilo. |
+| API binaria | API C++17 con implementación privada. | Serie 0.x en evolución; sin ABI estable entre versiones, compiladores o dependencias. Sin API C ni bindings. |
+
+CPA/TCPA utiliza una aproximación local de velocidad constante; el predictor de
+buque propio utiliza un modelo cinemático sobre una esfera. Son herramientas de
+presentación y análisis, con supuestos distintos de los de un sistema anticolisión
+validado. Ver [contactos](contactos.md) y [predicción](buque-propio.md#prediccion).
+
+## Responsabilidades de la aplicación
+
+La aplicación proporciona el contexto y framebuffer, serializa las llamadas a
+cada instancia, transforma la entrada a coordenadas locales del mapa y entrega
+el tiempo de actualización. Sus adaptadores resuelven transporte, sincronización,
+calidad y vigencia de los datos de sensores. También define la interfaz, las
+políticas de alerta y la distribución de dependencias nativas.
+
+Los generadores de costa radar, ruido, tráfico y GPS/AIS del repositorio pertenecen
+a los [ejemplos](../examples/README.md). No forman parte del target instalable.
+Las cartas incluidas son datos de prueba; su presencia no acredita aptitud para navegación.
+
+Para comenzar, continuar con la [guía de integración](integracion.md). Las licencias
+y la procedencia de datos se documentan en [avisos de terceros](../THIRD_PARTY_NOTICES.md).

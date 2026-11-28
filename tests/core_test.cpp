@@ -106,6 +106,8 @@ int main(int argc, char** argv) {
         auto p = viewer.geoToScreen(*buoy->position);
         p.y -= 8;
         const auto picked = viewer.pick(p);
+        const auto geometry = viewer.featureGeometry(buoy->id);
+        require(geometry && !geometry->points.empty(), "La consulta publica pierde geometria ENC.");
         require(picked && picked->symbol.kind == enc::SymbolKind::Buoy,
                 "La selección no prioriza el cuerpo de la boya.");
         ok(viewer.select(picked->id));
@@ -118,7 +120,8 @@ int main(int argc, char** argv) {
         viewer.setChartsVisible(true);
         const auto oldId = buoy->id;
         ok(viewer.loadCatalog(catalog));
-        require(!viewer.feature(oldId) && viewer.theme() == enc::Theme::Night,
+        require(!viewer.feature(oldId) && !viewer.featureGeometry(oldId) &&
+                    viewer.theme() == enc::Theme::Night,
                 "La recarga no invalida IDs o pierde el tema.");
         const auto soundings = viewer.queryFeatures({}, "SOUNDG", 10000);
         require(std::any_of(soundings.begin(), soundings.end(),
@@ -169,7 +172,8 @@ int main(int argc, char** argv) {
         ok(viewer.removeRaster(demo.value));
         require(viewer.rasters().empty(), "No se eliminó la capa CPU.");
         viewer.clearCharts();
-        require(viewer.sceneInfo().cellCount == 0 && !viewer.feature(oldId),
+        require(viewer.sceneInfo().cellCount == 0 && !viewer.feature(oldId) &&
+                    !viewer.featureGeometry(oldId),
                 "clearCharts dejó datos ENC.");
         std::cout << "PASS: API CPU, índice, actualizaciones, JSON, transacciones, cancelación, "
                      "cámara, selección, símbolos y TIFF sin contexto.\n";

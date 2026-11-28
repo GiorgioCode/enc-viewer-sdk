@@ -6,9 +6,9 @@
 #include "camera.h"
 #include "chart_style.h"
 #include "mosaic.h"
+#include "opengl.h"
 #include "render_primitives.h"
 #include "text_renderer.h"
-#include <GL/gl.h>
 #include <algorithm>
 #include <array>
 #include <iomanip>

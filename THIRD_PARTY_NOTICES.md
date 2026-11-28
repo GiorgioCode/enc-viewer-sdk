@@ -62,3 +62,14 @@ reproduce el documento ni se afirma conformidad completa.
 - NOAA Chart No. 1: https://nauticalcharts.noaa.gov/publications/us-chart-1.html
 - Catálogo de atributos S-57: https://legacy.iho.int/iho_pubs/standard/S-57Ed3.1/31ApAch2.pdf
 - Presentación de símbolos OMI: https://wwwcdn.imo.org/localresources/en/OurWork/Safety/Documents/IMO%20Documents%20related%20to/SN.1-Circ.243-Rev.2%20%2B%20Corr.1.pdf
+
+## Dear ImGui (solo ejemplo de simulador)
+
+Se incluyen fuentes sin modificar de Dear ImGui v1.93.1 y sus backends GLFW y
+OpenGL2 en `examples/third_party/imgui`, bajo licencia MIT. El aviso completo se
+conserva en `examples/third_party/imgui/LICENSE.txt`; sus cabeceras stb conservan
+sus avisos originales. No forma parte de la biblioteca instalable ni sus
+dependencias exportadas.
+
+- Fuente: https://github.com/ocornut/imgui/releases/tag/v1.93.1
+- Licencia: https://github.com/ocornut/imgui/blob/v1.93.1/LICENSE.txt

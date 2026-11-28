@@ -1,6 +1,7 @@
 // main.cpp — Integración de carga progresiva, presentación configurable y contactos múltiples.
 // Ejemplo sin paneles: el anfitrión conserva GLFW, entrada y contexto; el SDK gestiona todos los datos.
 #include "../common/contact_scenario.h"
+#include "../common/radar_scenario.h"
 #include <GLFW/glfw3.h>
 #include <algorithm>
 #include <cmath>
@@ -16,6 +17,7 @@ struct App {
     enc::Catalog catalog;
     std::unique_ptr<enc::ChartStreamer> stream;
     enc_examples::ContactScenario contacts;
+    enc_examples::RadarScenario radar;
     std::optional<enc::ContactId> selected;
     std::optional<enc::OverlayId> image;
     bool dragging = false, moved = false;
@@ -40,6 +42,7 @@ struct App {
             check(stream->requestView(viewer.viewBounds(100), viewer.scaleInfo().denominator));
         }
         check(contacts.advance(viewer));
+        check(radar.update(viewer));
     }
 };
 App& state(GLFWwindow* w) {

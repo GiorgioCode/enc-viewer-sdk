@@ -1,16 +1,20 @@
-# Informar problemas de seguridad
+# Reportar vulnerabilidades
 
-Esta biblioteca procesa archivos ENC y TIFF mediante GDAL y dibuja sobre un contexto
-OpenGL proporcionado por la aplicación. La versión 0.2 es experimental.
+El SDK procesa archivos ENC y GeoTIFF mediante GDAL y utiliza un contexto OpenGL
+proporcionado por la aplicación. Al analizar una vulnerabilidad, identificar qué
+parte pertenece al SDK, a una dependencia o al consumidor.
 
-Para una vulnerabilidad, utilizar la opción de reporte privado de la pestaña
-**Security** del repositorio si está habilitada. Si no está disponible, abrir una
-incidencia solicitando un canal privado de contacto, sin publicar el archivo
-malicioso ni instrucciones de explotación.
+## Canal de reporte
 
-Incluir la versión del SDK y de GDAL, sistema operativo, componente afectado e impacto
-observado. El equipo mantenedor confirmará el alcance y coordinará la corrección;
-no se establece un plazo de respuesta garantizado.
+Utilizar el reporte privado de la pestaña **Security** del repositorio si está
+habilitado. Si no está disponible, abrir una incidencia solicitando un canal privado,
+sin adjuntar archivos maliciosos ni detalles de explotación en público.
 
-Los fallos de GDAL o del controlador gráfico deben identificarse por separado de
-los del SDK y comunicarse también a sus respectivos proyectos cuando corresponda.
+Incluir versión o commit del SDK, versión de GDAL, sistema, componente afectado,
+impacto y reproducción mínima que pueda compartirse de forma segura. El proyecto
+no establece un plazo de respuesta garantizado. La serie actual es 0.3; no se
+declara una política de soporte prolongado para versiones anteriores.
+
+Los fallos identificados en GDAL o el controlador gráfico deben comunicarse también
+a sus proyectos cuando corresponda. Para errores funcionales sin impacto de
+seguridad, seguir la [guía de diagnóstico](docs/diagnostico.md).

@@ -4,7 +4,7 @@
 
 #include "render_primitives.h"
 #include "display_theme.h"
-#include <GL/gl.h>
+#include "opengl.h"
 #include <array>
 #include <cctype>
 #include <unordered_map>

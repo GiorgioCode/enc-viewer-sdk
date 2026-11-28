@@ -3,6 +3,7 @@
 #pragma once
 #include "catalog.h"
 #include "contacts.h"
+#include "ownship.h"
 #include "portrayal.h"
 #include "streaming.h"
 #include "symbols.h"

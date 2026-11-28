@@ -49,3 +49,13 @@ if(Python3_Interpreter_FOUND AND NOT MSVC)
         "--include=${enc_sdk_SOURCE_DIR}/include" "--generated=${enc_sdk_BINARY_DIR}/generated/include")
     add_test(NAME enc-repository COMMAND "${Python3_EXECUTABLE}" "${enc_sdk_SOURCE_DIR}/tools/check_repository.py")
 endif()
+
+add_executable(enc-ownship-test ownship_test.cpp)
+target_include_directories(enc-ownship-test PRIVATE "${enc_sdk_SOURCE_DIR}/src")
+target_link_libraries(enc-ownship-test PRIVATE enc::viewer)
+add_test(NAME enc-ownship COMMAND enc-ownship-test)
+
+add_executable(enc-simulator-test simulator_test.cpp ../examples/simulator/simulator.cpp ../examples/common/radar_scenario.cpp)
+target_include_directories(enc-simulator-test PRIVATE "${enc_sdk_SOURCE_DIR}/examples/simulator" "${enc_sdk_SOURCE_DIR}/src")
+target_link_libraries(enc-simulator-test PRIVATE enc::viewer)
+add_test(NAME enc-simulator-clock COMMAND enc-simulator-test)

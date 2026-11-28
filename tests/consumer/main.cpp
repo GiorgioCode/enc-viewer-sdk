@@ -30,6 +30,20 @@ int main(int argc, char** argv) {
         viewer.visibleCells().empty() || viewer.scaleInfo().denominator <= 0 ||
         enc::objectClassDescription("BOYLAT").empty())
         return 6;
+    enc::OwnShipSettings shipSettings;
+    shipSettings.geometry = enc::OwnShipGeometry{150, 24, {20, 0}};
+    enc::OwnShip own;
+    own.position = viewer.camera().center;
+    own.heading = 0;
+    own.courseOverGround = 0;
+    own.speedOverGround = 8;
+    own.rateOfTurn = 0;
+    enc::NavigationSettings nav;
+    nav.orientation = enc::ChartOrientation::HeadUp;
+    if (!viewer.configureOwnShip(shipSettings) || !viewer.setOwnShip(own) ||
+        !viewer.configureNavigation(nav) || !viewer.ownShipInfo().resolved ||
+        !enc::predictOwnShip(own, 60))
+        return 8;
     enc::ChartStreamer stream(catalog);
     if (!stream.requestView(viewer.viewBounds(), viewer.scaleInfo().denominator))
         return 7;

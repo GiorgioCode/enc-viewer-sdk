@@ -4,7 +4,7 @@
 
 #include "nautical_symbols.h"
 #include "display_theme.h"
-#include <GL/gl.h>
+#include "opengl.h"
 
 namespace enc::detail::nautical {
 

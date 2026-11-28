@@ -27,7 +27,9 @@ std::string signature(const CellInfo& cell) {
         }
         const auto time = std::filesystem::last_write_time(p, e);
         out += p.string() + ":" + std::to_string(bytes) + ":" +
-               (e ? "error" : std::to_string(time.time_since_epoch().count())) + ";";
+               (e ? "error"
+                  : std::to_string(static_cast<std::int64_t>(time.time_since_epoch().count()))) +
+               ";";
     };
     add(cell.path);
     std::vector<std::filesystem::path> updates;

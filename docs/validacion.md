@@ -1,116 +1,147 @@
-# Validación reproducible
+# Validación
 
-Desde la raíz de `enc-viewer-sdk`, con las dependencias de desarrollo instaladas:
+El repositorio separa pruebas de datos y algoritmos, pruebas de renderizado y
+comprobaciones de aplicaciones consumidoras. Esta guía permite reproducirlas y
+entender qué evidencia aporta cada una. Ejecutar los comandos desde la raíz.
+
+## Elegir el entorno
+
+| Entorno | Configuración | Cobertura |
+| --- | --- | --- |
+| Linux con dependencias completas | `cmake --preset dev` | CPU, integración y renderizado EGL/Mesa; ejemplos GLFW compilados. |
+| macOS con GLFW | `cmake --preset dev -DENC_BUILD_RENDER_TESTS=OFF` | CPU e integración; ejemplos nativos para inspección y recorrido de UI. |
+| Sin GLFW ni EGL | `cmake --preset cpu` | Datos, algoritmos, cabeceras y consumidores; sin pruebas gráficas. |
+
+Después de configurar `dev`:
 
 ```sh
-cmake --preset dev
 cmake --build --preset dev
 ctest --preset dev
-python3 tools/format_cpp.py --check
 python3 tools/check_repository.py
+python3 tools/format_cpp.py --check --executable clang-format-18
 ```
 
-Los perfiles requieren CMake ≥ 3.21. Para CMake ≥ 3.16, usar
-`cmake -S . -B build/dev -DENC_BUILD_TESTS=ON -DENC_BUILD_EXAMPLES=ON -DENC_BUILD_TOOLS=ON`,
-seguido de `cmake --build build/dev` y `ctest --test-dir build/dev --output-on-failure`.
-
-Las pruebas no necesitan una sesión de escritorio. El renderizador usa EGL y Mesa
-por software mediante `LIBGL_ALWAYS_SOFTWARE=1`, configurado por CTest. La aplicación
-GLFW completa requiere una sesión gráfica o Xvfb y se verifica por separado.
-
-| Prueba | Qué comprueba |
-| --- | --- |
-| `enc-cpu` | Índice, 12 actualizaciones, DSID, cobertura, JSON, refresco, cancelación, carga estricta/parcial, deduplicación, cámara, selección, IDs, símbolos y TIFF sin contexto. |
-| `enc-advanced` | Proyecciones/giro, zoom y desplazamiento, antimeridiano, historial, escala, reglas, diccionarios, consulta múltiple y carga progresiva: aciertos de caché, revisiones, cancelación, regiones vacías y presupuesto. |
-| `enc-navigation` | Selección con giro, antimeridiano y símbolos ampliados; encuadre de esquinas TIFF próximas a ±180° con ambas proyecciones. |
-| `enc-contacts` | Lotes de informes, fuentes/estados, validación, reloj, CPA/TCPA, peligro, reconocimiento, filtros, historial, pérdida/recuperación y persistencia al cambiar ENC. |
-| `enc-render` | Mundo, profundidades ENC, noche, varias imágenes y orden, alfa, RGB, grises de 16 bits, paletas, proyección, rotación, GCP, radar simulado/externo, pausa e HiDPI. |
-| `enc-presentation` | TIFF en el antimeridiano con giro/Mercator, mosaico con cobertura y huecos, colores/reglas, UTF-8, símbolos AIS/radar, orientación, peligro/parpadeo/reconocimiento, adquisición, avisos de prueba, asociados y reconstrucción del atlas. |
-| `enc-geometry` | Teselación de anillos con igual orientación, área correcta y hueco interior conservado, sin contexto gráfico. |
-| `enc-package` | Instalación, traslado del prefijo y compilación/ejecución de un consumidor que sólo conoce `find_package(EncSDK)` y cabeceras públicas. |
-| `enc-subproject` | Anfitrión con `add_subdirectory`, lectura de cartas y ausencia de targets adicionales por defecto. |
-| `enc-headers` | Cada cabecera pública compila individualmente, sin rutas de inclusión de GDAL, OpenGL o GLFW. |
-| `enc-repository` | Enlaces locales de documentación, encabezados explicativos y separación de dependencias públicas/privadas. |
-
-Las dos últimas verificaciones se registran cuando Python 3 está disponible con
-GCC/Clang. Para ejecutar pruebas sin EGL ni GLFW, usar el perfil `cpu`:
+Para el entorno CPU, usar `cmake --build --preset cpu` y `ctest --preset cpu`.
+Los presets requieren CMake ≥ 3.21. Con CMake ≥ 3.16 se pueden establecer las mismas
+opciones directamente, por ejemplo:
 
 ```sh
-cmake --preset cpu
-cmake --build --preset cpu
-ctest --preset cpu
+cmake -S . -B build/check -DENC_BUILD_TESTS=ON -DENC_BUILD_RENDER_TESTS=OFF
+cmake --build build/check --parallel 2
+cmake -E chdir build/check ctest --output-on-failure
 ```
 
-El test gráfico también enlaza un FBO del anfitrión y cambia viewport, scissor,
-máscara de color, mezcla, shader, unidad y matriz de textura, PBO y configuración
-de subida de píxeles. Comprueba que el SDK los restaura, que puede subir un TIFF
-en esas condiciones y que no pinta fuera de la región entregada.
+El comando con `cmake -E chdir` evita depender de `ctest --test-dir`, disponible
+a partir de CMake 3.20; ver el [manual de CTest](https://cmake.org/cmake/help/latest/manual/ctest.1.html).
 
-Las comparaciones de cuadros permiten hasta **0.02 % de píxeles distintos** por
-rasterización de bordes OpenGL. Cámara, reloj, configuración, colores de referencia
-y restauración de estado se verifican además de forma directa. Se comprueba también
-que un contexto core 3.3 sea rechazado antes de ejecutar primitivas incompatibles,
-cuando el controlador permite crear ese contexto.
+Desactivar EGL excluye las pruebas de renderizado; un resultado satisfactorio en
+ese entorno no implica que se hayan ejecutado. Los ejemplos GLFW necesitan una
+sesión gráfica o Xvfb y se comprueban por separado de CTest.
+
+## Contratos comprobados
+
+| Prueba | Área principal |
+| --- | --- |
+| `enc-cpu` | Catálogo, metadatos, actualizaciones, inventario, cancelación, carga estricta/parcial, cámara, consulta, IDs, geometría pública e imágenes sin contexto. |
+| `enc-advanced` | Proyección, giro, antimeridiano, historial, presentación, reglas y carga progresiva: revisiones, caché, cancelación y regiones vacías. |
+| `enc-navigation` | Selección con giro, antimeridiano y símbolos ampliados; encuadre de imágenes próximas a ±180°. |
+| `enc-geometry` | Teselación, área y conservación de huecos sin contexto gráfico. |
+| `enc-contacts` | Validación de lotes, estados, reloj, CPA/TCPA, reconocimiento, filtros, historial y pérdida/recuperación. |
+| `enc-ownship` | Instalación, resolución al CCRP, componente angular, predicción y modos de navegación. |
+| `enc-simulator-clock` | Desplazamiento de 51.44 m en 10 s a 10 kn, movimiento en pantalla, relojes independientes y ruido externo al SDK. |
+| `enc-render` | Capas, formatos y reproyección TIFF, alfa, tema, radar con ecos suministrados e HiDPI; requiere EGL. |
+| `enc-presentation` | Mosaico, cobertura y huecos, reglas, texto, símbolos, estados de tráfico y reconstrucción del atlas; requiere EGL. |
+| `enc-package` | Instalación, traslado del prefijo y consumidor compilado con `find_package(EncSDK)`. |
+| `enc-subproject` | Consumidor con `add_subdirectory` y configuración predeterminada de biblioteca. |
+| `enc-headers` | Compilación individual de cabeceras públicas sin rutas privadas de GDAL/OpenGL/GLFW. |
+| `enc-repository` | Enlaces de documentos, encabezados y separación de dependencias entre API, SDK y ejemplos. |
+
+Las comprobaciones `enc-headers` y `enc-repository` se registran cuando hay Python 3
+y el compilador no es MSVC. El número total de pruebas depende de las opciones y
+herramientas disponibles; consultar `ctest --test-dir build/dev -N` para la configuración actual.
+
+## Pruebas gráficas
+
+EGL permite ejecutar las pruebas del renderizador sin una sesión de escritorio.
+CTest configura `LIBGL_ALWAYS_SOFTWARE=1` para usar Mesa por software. No sustituye
+la validación del controlador y contexto reales de una aplicación consumidora.
+
+Además de imágenes, las pruebas comprueban coexistencia con un FBO, viewport,
+scissor, máscaras de color, mezcla, shader, matrices/unidades de textura, PBO y
+parámetros de subida. Verifican restauración de estado y recorte al destino.
+Cuando el controlador permite crear un contexto core 3.3, se verifica su rechazo
+antes de invocar funciones incompatibles.
+
+Las comparaciones de cuadros admiten hasta 0.02 % de píxeles distintos por la
+rasterización de bordes. Otras propiedades, como cámara, reloj, color de referencia
+y estado OpenGL, se comprueban directamente. Las capturas no son ensayos de
+conformidad OMI/IHO.
+
+## Verificar aplicaciones consumidoras
+
+Con una sesión gráfica, ejecutar comprobaciones de pocos cuadros:
+
+```sh
+./build/dev/examples/advanced/enc-showcase ./sample-charts \
+  --smoke-frames 4 --screenshot ./build/dev/showcase.ppm
+./build/dev/examples/viewer/enc-viewer-demo ./sample-charts \
+  --contacts --streaming --radar --demo-tiff --night \
+  --smoke-frames 4 --screenshot ./build/dev/viewer.ppm
+./build/dev/examples/simulator/enc-simulator ./sample-charts \
+  --ui-test --screenshot ./build/dev/simulator-ui.ppm
+```
+
+`--ui-test` entrega eventos de mouse a los controles reales de ImGui y comprueba
+el estado resultante. Recorre gobierno, fuentes de posición, antenas, ruido,
+visibilidad, modos de navegación y predicción. No requiere hardware de sensores.
+En Linux sin escritorio, anteponer `xvfb-run -a` a cada ejecutable.
+
+Para verificar un consumidor independiente:
+
+```sh
+cmake --install build/dev --prefix "$PWD/install"
+cmake -S examples/simulator -B build/simulator-consumer \
+  -DCMAKE_PREFIX_PATH="$PWD/install"
+cmake --build build/simulator-consumer --parallel 2
+./build/simulator-consumer/enc-simulator "$PWD/sample-charts"
+```
+
+La [CI](../.github/workflows/ci.yml) define estas comprobaciones con GCC y Clang
+y conserva capturas, paquetes e informes. Consultar la ejecución del commit que
+se va a distribuir; la existencia del workflow no demuestra su resultado.
 
 ## Capturas del renderizador
 
-Las pruebas gráficas generan PPM en `build/dev/tests/captures`. Las versiones PNG incluidas
-abajo muestran resultados del renderizador.
+Las pruebas EGL escriben PPM en `build/dev/tests/captures`. Las imágenes versionadas
+ilustran el comportamiento visual y no son una garantía de identidad entre GPUs.
+Las capturas de tráfico y simulador usan datos sintéticos generados por los ejemplos.
 
 | Carta diurna | Carta nocturna |
 | --- | --- |
 | ![Carta diurna](images/day-charts.png) | ![Carta nocturna](images/night-charts.png) |
 
-| Radar diurno | Radar nocturno |
+| PPI diurno | PPI nocturno |
 | --- | --- |
 | ![Radar diurno](images/day-radar.png) | ![Radar nocturno](images/night-radar.png) |
 
-| Imagen superpuesta | Catálogo de símbolos |
+| GeoTIFF | Catálogo de símbolos |
 | --- | --- |
 | ![GeoTIFF](images/geotiff.png) | ![Símbolos](images/symbols.png) |
 
-| Contactos AIS/radar | Contactos nocturnos |
+| Contactos diurnos | Contactos nocturnos |
 | --- | --- |
-| ![Contactos](images/contacts-demo.png) | ![Contactos de noche](images/contacts-night.png) |
+| ![Contactos](images/contacts-demo.png) | ![Contactos nocturnos](images/contacts-night.png) |
 
-Las capturas de contactos pertenecen al [ejemplo avanzado](../examples/advanced/README.md)
-y muestran informes sintéticos. Las comprobaciones visuales verifican comportamiento del motor; no son
-ensayos de conformidad OMI/IHO. La [tabla de trazabilidad](contactos.md#presentación-y-trazabilidad)
-delimita qué referencias de presentación se implementan.
+![Visor con interfaz y capas](images/viewer-night.png)
 
-## Ejemplo de implementación completo
+![Simulador: gobierno y movimiento verdadero](images/simulator-controls.png)
 
-![Visor de integración con carta, radar, TIFF e interfaz nocturna](images/viewer-night.png)
+![Simulador: radar y predicción](images/simulator-radar.png)
 
-Para reproducir una captura del ejemplo con una sesión gráfica:
+## Criterios para una distribución
 
-```sh
-./build/dev/examples/viewer/enc-viewer-demo ./sample-charts --contacts --streaming --radar --demo-tiff --night \
-    --smoke-frames 4 --screenshot ./build/dev/viewer.ppm
-```
-
-Para comprobarlo contra la biblioteca instalada, sin acceso a cabeceras privadas:
-
-```sh
-cmake --install build/dev --prefix "$PWD/install"
-cmake -S examples/viewer -B build/consumer -DCMAKE_PREFIX_PATH="$PWD/install"
-cmake --build build/consumer --parallel 2
-./build/consumer/enc-viewer-demo "$PWD/sample-charts" --contacts --streaming --radar --demo-tiff
-```
-
-El [consumidor avanzado](../examples/advanced/README.md) muestra las nuevas APIs
-en una ventana sin paneles. También admite una comprobación automática:
-
-```sh
-./build/dev/examples/advanced/enc-showcase ./sample-charts \
-    --smoke-frames 4 --screenshot ./build/dev/showcase.ppm
-```
-
-La colección incluida contiene tres celdas, con 161 capas, 6650 objetos y 155434
-triángulos al aplicar sus actualizaciones en una carga completa. El mosaico y los
-filtros modifican lo visible, no esas cantidades de datos cargados. Los fixtures TIFF son pequeños y se generan durante las pruebas; no requieren descargas.
-
-La matriz de [GitHub Actions](../.github/workflows/ci.yml) reproduce las comprobaciones
-con GCC y Clang. Los artefactos de cada ejecución contienen capturas, paquetes e
-informes; consultar su resultado para conocer la validación del commit correspondiente.
-Los procedimientos de distribución se describen en [mantenimiento](mantenimiento.md).
+Las pruebas del SDK deben complementarse con la validación del consumidor:
+contexto real, HiDPI, carga representativa, política de datos obsoletos y cierre.
+Los datos TIFF de prueba se generan localmente; las cartas de muestra incluyen
+sus actualizaciones y avisos. Para paquetes, comprobar también extracción limpia,
+consumo del prefijo y contenidos según [mantenimiento](mantenimiento.md#empaquetado).

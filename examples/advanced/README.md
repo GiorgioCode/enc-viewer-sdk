@@ -1,14 +1,14 @@
-# Integración avanzada: enc-showcase
+# Ejemplo avanzado: enc-showcase
 
-Este consumidor compacto utiliza exclusivamente `<enc/enc.h>` y `enc::viewer`.
-Reúne carga progresiva, mosaico, Mercator y giro, reglas de presentación, imágenes,
-PPI y múltiples contactos AIS/radar. La integración está en [main.cpp](main.cpp);
-el sensor sintético compartido está en
-[`contact_scenario.cpp`](../common/contact_scenario.cpp).
+`enc-showcase` combina carga progresiva, mosaico, proyecciones, reglas, imágenes,
+radar y contactos en un consumidor compacto de la API pública. La integración se
+concentra en [main.cpp](main.cpp). Es un ejemplo de programación con controles de
+teclado; para explorar buque propio con mandos gráficos, usar el
+[simulador](../simulator/README.md).
 
 ## Compilar y ejecutar
 
-Desde la raíz del repositorio, con las dependencias de la biblioteca y GLFW:
+Con las dependencias del SDK y GLFW instaladas, desde la raíz:
 
 ```sh
 cmake --preset dev
@@ -16,68 +16,69 @@ cmake --build --preset dev
 ./build/dev/examples/advanced/enc-showcase ./sample-charts
 ```
 
-Acepta una carpeta de celdas o una base `.000`. Sin argumento, busca
-`sample-charts` en el directorio de trabajo. No necesita servicios externos: el
-TIFF, el PPI y los informes de contactos se generan para la demostración.
+En macOS, añadir `-DENC_BUILD_RENDER_TESTS=OFF` al configurar `dev`. El programa
+acepta una carpeta o una base `.000`; sin argumento busca `sample-charts` en el
+directorio de trabajo. No necesita conexiones de sensores: imágenes de demostración,
+tráfico y ecos se generan localmente.
 
-## Qué muestra cada parte
+## Recorrido del código
 
-| Función | Contrato que utiliza |
-| --- | --- |
-| Índice y carga por región | `Catalog`, `ChartStreamer::requestView`, `poll` y `StreamInfo`. |
-| Mosaico y presentación | `Presentation`, categorías y regla de ejemplo para `COALNE`. |
-| Navegación | `Camera`, Mercator/local, rotación, zoom y vistas anteriores/siguientes. |
-| Consulta múltiple | `pickAll`, `select`, `FeatureInfo::decodedAttributes`. |
-| Imágenes y vídeo radar | `addDemoGeoTiff`, `configureRadar` y `advance`. |
-| Contactos | `upsertContacts`, buque propio, vectores, filtros, reconocimiento y selección. |
-| Cierre | Destrucción del trabajador y `releaseGraphicsResources` con contexto vigente. |
+| Área | API utilizada | Aspecto de integración |
+| --- | --- | --- |
+| Catálogo y región | `Catalog`, `ChartStreamer::requestView()`, `poll()` | Solicitar datos y aplicar revisiones sin compartir el visor con el trabajador. |
+| Presentación | `Presentation`, `setPortrayalRules()` | Configurar detalle y regla de ejemplo para `COALNE`. |
+| Cámara y consulta | `Camera`, `pickAll()`, historial | Traducir entrada y consultar objetos superpuestos. |
+| Capas | `addDemoGeoTiff()`, `configureRadar()`, `setRadarEchoes()` | Componer imágenes y datos radar externos. |
+| Tráfico | `upsertContacts()`, selección y reconocimiento | Entregar informes, consultar estados y configurar vectores. |
+| Cierre | Destructor del cargador, `releaseGraphicsResources()` | Esperar al trabajador y liberar GPU con contexto activo. |
 
-La transferencia de una nueva colección puede invalidar los identificadores de
-objetos ENC. El ejemplo conserva los contactos y obtiene otra vez la información
-de cartas cuando se confirma la revisión. Los sensores sintéticos pertenecen al
-ejemplo; el motor recibe los mismos informes que enviaría un adaptador real.
+Al aplicar otra colección se renuevan los IDs ENC. Los contactos y ecos son
+independientes y permanecen disponibles. Los generadores compartidos
+[`contact_scenario.cpp`](../common/contact_scenario.cpp) y
+[`radar_scenario.cpp`](../common/radar_scenario.cpp) pertenecen al ejecutable;
+no amplían la biblioteca con fuentes de sensores.
 
 ## Controles
 
 | Entrada | Acción |
 | --- | --- |
-| Arrastre izquierdo / rueda | Desplazar / acercar o alejar alrededor del cursor. |
-| Clic / Ctrl+clic | Seleccionar contacto u objeto / recorrer los objetos ENC del punto. |
+| Arrastre izquierdo / rueda | Desplazar / zoom alrededor del cursor. |
+| Clic / Ctrl+clic | Seleccionar contacto u objeto / recorrer objetos ENC superpuestos. |
 | `Q` / `E` | Girar el mapa. |
 | `M` | Alternar Mercator y proyección local. |
 | `H` / `Y` | Vista anterior / siguiente. |
-| `D` | Alternar categorías Base, Standard y All. |
+| `D` | Recorrer categorías Base, Standard y All. |
 | `N` | Alternar día/noche. |
 | `F6` | Preferir nombres nacionales. |
-| `F8` / `F9` | Reducir/aumentar etiquetas. |
-| `B` / `S` | Mostrar contactos / filtrar AIS dormidos. |
+| `F8` / `F9` | Reducir/aumentar el tamaño de etiquetas. |
+| `B` / `S` | Visibilidad de contactos / de AIS dormidos. |
 | `U` | Alternar vectores verdaderos/relativos. |
-| `A` | Elegir símbolo AIS/radar para contactos asociados. |
+| `A` | Elegir presentación AIS/radar de asociados. |
 | `G` | Reconocer el contacto seleccionado. |
-| `I` / `R` | Mostrar u ocultar TIFF / PPI. |
-| `F` | Encuadrar las cartas cargadas; usa la primera celda del catálogo si la escena está vacía. |
+| `I` / `R` | Visibilidad de imagen / PPI. |
+| `F` | Encuadrar las cartas; con escena vacía, utilizar la primera celda del catálogo. |
 | `Esc` | Cerrar. |
 
-Para una comprobación automática de pocos cuadros:
+## Verificación y consumo independiente
+
+Para ejecutar unos cuadros y guardar una captura:
 
 ```sh
 ./build/dev/examples/advanced/enc-showcase ./sample-charts \
-    --smoke-frames 4 --screenshot ./build/dev/showcase.ppm
+  --smoke-frames 4 --screenshot ./build/dev/showcase.ppm
 ```
 
-También puede compilarse como consumidor del paquete instalado:
+Para compilar con el paquete instalado, sin enlazar fuentes privadas del SDK:
 
 ```sh
-cmake -S examples/advanced -B build/showcase-consumer -DCMAKE_PREFIX_PATH=/ruta/al/paquete
+cmake -S examples/advanced -B build/showcase-consumer \
+  -DCMAKE_PREFIX_PATH=/ruta/al/prefijo
 cmake --build build/showcase-consumer --parallel 2
 ./build/showcase-consumer/enc-showcase ./sample-charts
 ```
 
-El directorio hermano `examples/common` forma parte del código del ejemplo;
-mantenerlo al trasladar este consumidor a otra carpeta.
-
-El ejemplo explica la integración. Los detalles de comportamiento están en
-[visualización](../../docs/visualizacion.md),
-[carga progresiva](../../docs/carga-progresiva.md) y
-[contactos](../../docs/contactos.md). Para un consumidor con paneles, diálogos y
-catálogo gráfico, usar el [visor completo](../viewer/README.md).
+Conservar el directorio hermano `examples/common` si se traslada este ejemplo.
+Los contratos se desarrollan en [carga progresiva](../../docs/carga-progresiva.md),
+[presentación](../../docs/visualizacion.md), [radar](../../docs/radar.md) y
+[contactos](../../docs/contactos.md). El [visor](../viewer/README.md) muestra una
+organización de aplicación con paneles y módulos separados.

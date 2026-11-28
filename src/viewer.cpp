@@ -6,7 +6,6 @@
 #include "detail/gdal_support.h"
 #include "detail/mosaic.h"
 #include "detail/picking.h"
-#include "detail/radar_scene.h"
 #include "viewer_impl.h"
 #include "world_data.h"
 #include <algorithm>
@@ -150,8 +149,7 @@ void Viewer::Impl::commit(detail::SceneState&& candidate, bool fitView) {
         ++generation;
     if (fitView)
         detail::fitChart(s);
-    if (s.radar.initialized && !s.radar.external)
-        detail::buildRadarScene(s);
+    detail::updateOwnShipNavigation(s);
 }
 
 void Viewer::clearCharts() {
@@ -166,8 +164,6 @@ void Viewer::clearCharts() {
     scene.selected = -1;
     if (++impl_->generation == 0)
         ++impl_->generation;
-    if (scene.radar.initialized && !scene.radar.external)
-        detail::buildRadarScene(scene);
 }
 SceneInfo Viewer::sceneInfo() const {
     const auto& s = impl_->scene;
@@ -239,6 +235,7 @@ Status Viewer::resize(int width, int height) {
         return detail::invalid("El tamaño lógico no puede ser negativo.");
     impl_->scene.width = width;
     impl_->scene.height = height;
+    detail::updateOwnShipNavigation(impl_->scene);
     return {};
 }
 Status Viewer::setCamera(const Camera& camera) {
@@ -257,6 +254,7 @@ Status Viewer::setCamera(const Camera& camera) {
     s.centerX = camera.center.lon * detail::lonScale(s);
     s.centerLat = camera.center.lat;
     s.zoom = camera.pixelsPerDegree;
+    detail::updateOwnShipNavigation(s);
     return {};
 }
 Camera Viewer::camera() const {
@@ -291,6 +289,7 @@ Status Viewer::zoomAt(ScreenPoint cursor, double factor) {
 Status Viewer::panBy(double dx, double dy) {
     if (!detail::finite(dx) || !detail::finite(dy))
         return detail::invalid("Desplazamiento no finito.");
+    impl_->scene.ownShip.navigation.suspended = true;
     detail::panBy(impl_->scene, dx, dy);
     return {};
 }
@@ -371,6 +370,30 @@ std::optional<FeatureInfo> Viewer::feature(FeatureId id) const {
     if ((id >> 32) != impl_->generation || index == 0 || index > impl_->scene.features.size())
         return {};
     return impl_->describe(index - 1);
+}
+std::optional<FeatureGeometry> Viewer::featureGeometry(FeatureId id) const {
+    const auto index = static_cast<std::uint32_t>(id);
+    if ((id >> 32) != impl_->generation || index == 0 || index > impl_->scene.features.size())
+        return {};
+    const auto& source = impl_->scene.features[index - 1];
+    FeatureGeometry result;
+    const auto copy = [](const auto& vertices) {
+        std::vector<GeoPoint> out;
+        out.reserve(vertices.size());
+        for (const auto& p : vertices)
+            out.push_back({p.x, p.y});
+        return out;
+    };
+    result.points = copy(source.points);
+    for (const auto& line : source.lines)
+        result.lines.push_back(copy(line));
+    for (const auto& polygon : source.polygons) {
+        std::vector<std::vector<GeoPoint>> rings;
+        for (const auto& ring : polygon.rings)
+            rings.push_back(copy(ring));
+        result.polygons.push_back(std::move(rings));
+    }
+    return result;
 }
 Status Viewer::select(std::optional<FeatureId> id) {
     if (!id) {

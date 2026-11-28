@@ -1,7 +1,7 @@
 # CMakeLists.txt — Biblioteca C++17 instalable y consumidores opcionales de ENC Viewer SDK.
 # Los proyectos receptores sólo necesitan GDAL, OpenGL y GLU; GLFW/EGL se solicitan al activar ejemplos/pruebas.
 cmake_minimum_required(VERSION 3.16)
-project(enc_sdk VERSION 0.2.0 DESCRIPTION "Biblioteca integrable para visualizar ENC S-57"
+project(enc_sdk VERSION 0.3.0 DESCRIPTION "Biblioteca integrable para visualizar ENC S-57"
     HOMEPAGE_URL "https://github.com/GiorgioCode/enc-viewer-sdk" LANGUAGES CXX)
 
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
@@ -32,6 +32,8 @@ configure_file(cmake/font_data.h.in generated/private/font_data.h @ONLY)
 configure_file(cmake/version.h.in generated/include/enc/version.h @ONLY)
 add_library(enc-viewer STATIC
     src/contacts.cpp
+    src/ownship.cpp
+    src/detail/ownship_renderer.cpp
     src/detail/contact_renderer.cpp
     src/portrayal.cpp
     src/navigation.cpp
@@ -55,7 +57,6 @@ add_library(enc-viewer STATIC
     src/detail/overlay_renderer.cpp
     src/detail/picking.cpp
     src/detail/radar_overlay.cpp
-    src/detail/radar_scene.cpp
     src/detail/raster_overlay.cpp
     src/detail/render_primitives.cpp
     src/detail/symbol_catalogue.cpp)
@@ -86,6 +87,7 @@ if(ENC_BUILD_EXAMPLES)
     find_package(glfw3 3.3 REQUIRED)
     add_subdirectory(examples/viewer)
     add_subdirectory(examples/advanced)
+    add_subdirectory(examples/simulator)
     add_executable(enc-minimal examples/minimal/opengl.cpp)
     target_link_libraries(enc-minimal PRIVATE enc::viewer glfw OpenGL::GL)
 endif()
@@ -127,6 +129,7 @@ if(ENC_PLANTUML)
             "${CMAKE_CURRENT_SOURCE_DIR}/docs/diagrams/rendering.puml"
             "${CMAKE_CURRENT_SOURCE_DIR}/docs/diagrams/lifecycle.puml"
             "${CMAKE_CURRENT_SOURCE_DIR}/docs/diagrams/streaming.puml"
+            "${CMAKE_CURRENT_SOURCE_DIR}/docs/diagrams/integration-loop.puml"
         COMMENT "Generando diagramas de integración en SVG")
 endif()
 

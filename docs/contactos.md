@@ -1,166 +1,177 @@
-# Contactos AIS y radar rastreados
+# Contactos AIS y radar
 
-La biblioteca representa múltiples contactos recibidos por la aplicación
-anfitriona, independientemente de las celdas ENC y del vídeo PPI. El modelo público
-está en [`<enc/contacts.h>`](../include/enc/contacts.h) y las operaciones pertenecen
-a [`enc::Viewer`](../include/enc/viewer.h). No interpreta mensajes AIS ni adquiere
-blancos a partir de ecos: el anfitrión entrega informes ya procesados.
+El módulo de contactos presenta informes ya procesados por la aplicación. Mantiene
+identificadores, estados, selección e historial, y calcula magnitudes relativas
+al buque propio. Su estado es independiente de las cartas ENC y de los ecos PPI.
+Los tipos se declaran en [`contacts.h`](../include/enc/contacts.h); las operaciones
+se realizan mediante `Viewer`.
 
-![Contactos AIS, radar y asociados sobre cartas](images/contacts-demo.png)
+![Contactos AIS, radar y asociados](images/contacts-demo.png)
 
-## Modelo y unidades
+## Identidad, fuente y estado
 
-Cada `Contact` tiene un `id` estable suministrado por el anfitrión, una fuente
-`AIS`, `Radar` o `Associated` y una posición WGS84. `name`, `mmsi` y `associatedId`
-son metadatos; no identifican ni fusionan registros automáticamente. Un contacto
-asociado representa una asociación ya decidida por el sistema receptor.
+Cada `Contact` necesita un `id` estable, no vacío y de hasta 128 bytes. Conviene
+incluir el origen en la clave, por ejemplo `ais:366000001` o `radar:18`, para evitar
+colisiones entre adaptadores. `mmsi`, `name` y `associatedId` son metadatos; no
+identifican ni fusionan registros automáticamente.
 
-| Campo | Unidad y significado |
+| Fuente | Estados aceptados | Significado |
+| --- | --- | --- |
+| `AIS` | `Sleeping`, `Activated`, `Lost` | Informe AIS con presentación dormida, activada o perdida. |
+| `Radar` | `Acquiring`, `Activated`, `Lost` | Blanco adquirido o seguido por el sistema externo. |
+| `Associated` | `Activated`, `Lost` | Asociación AIS/radar ya resuelta por la aplicación. |
+
+Seleccionar un AIS dormido, o evaluarlo como peligroso, lo presenta activado sin
+reescribir el informe original. El SDK no decodifica AIS/NMEA, no adquiere blancos
+a partir del PPI y no correlaciona sensores.
+
+## Informes y unidades
+
+| Campo | Contrato |
 | --- | --- |
-| `heading`, `courseOverGround` | Grados verdaderos en [0, 360); el rumbo orienta el símbolo y COG es su alternativa. |
-| `speedOverGround` | Nudos, de 0 a 200. |
-| `rateOfTurn` | Grados por minuto, signo positivo a estribor; indicador gráfico de giro. |
-| `dimensions` | Metros hacia proa, popa, babor y estribor respecto de la posición reportada. |
-| `timestampSeconds` | Segundos del reloj monotónico local `contactTime()`, sin conversión UTC implícita. |
-| `vectorMinutes`, `tcpaLimitMinutes` | Minutos. |
-| Distancia, alcance y CPA | Millas náuticas. |
+| `position` | WGS84, longitud/latitud en grados. |
+| `heading`, `courseOverGround` | Grados verdaderos en `[0, 360)`. HDG orienta el símbolo; COG se usa como alternativa visual si falta HDG. |
+| `speedOverGround` | 0–200 nudos. |
+| `rateOfTurn` | Grados/minuto, positivo a estribor, hasta ±720; indicador de giro. |
+| `dimensions` | Distancias no negativas hacia proa, popa, babor y estribor desde la posición reportada, en metros. |
+| `timestampSeconds` | Tiempo local de `contactTime()`. Si se omite se toma el tiempo actual. |
+| `dangerous` | Evaluación externa, combinada con la automática cuando está habilitada. |
 
-Los valores opcionales ausentes permanecen desconocidos: no reemplazar un rumbo
-desconocido por cero. AIS admite `Sleeping`, `Activated` y `Lost`; radar admite
-`Acquiring`, `Activated` y `Lost`. Un asociado admite `Activated` o `Lost`.
-La selección de un AIS dormido lo presenta activado.
+Los datos opcionales desconocidos deben omitirse. No reemplazar HDG o velocidad
+ausentes por cero. Las dimensiones de contactos se refieren a su posición reportada;
+no utilizan el sistema desde popa de la instalación del [buque propio](buque-propio.md).
 
-## Entregar varios informes
+Con `viewer` creado, este fragmento entrega un contacto y configura su presentación:
 
 ```cpp
-enc::OwnShip propio;
-propio.position = {-71.04, 42.355};
-propio.heading = 15;
-propio.courseOverGround = 18;
-propio.speedOverGround = 8;
-auto estado = visor.setOwnShip(propio);
+enc::Contact contact;
+contact.id = "ais:366000001";
+contact.source = enc::ContactSource::AIS;
+contact.state = enc::ContactState::Activated;
+contact.mmsi = "366000001";
+contact.name = "Águila";
+contact.position = {-71.03, 42.36};
+contact.heading = 210;
+contact.courseOverGround = 205;
+contact.speedOverGround = 6;
+contact.dimensions = enc::ContactDimensions{65, 15, 7, 7};
+const auto accepted = viewer.upsertContacts({contact});
 
-enc::Contact ais;
-ais.id = "ais:366000001";
-ais.mmsi = "366000001";
-ais.name = "Águila";
-ais.source = enc::ContactSource::AIS;
-ais.state = enc::ContactState::Activated;
-ais.position = {-71.03, 42.36};
-ais.heading = 210;
-ais.courseOverGround = 205;
-ais.speedOverGround = 6;
-ais.dimensions = enc::ContactDimensions{65, 15, 7, 7};
-
-enc::Contact radar;
-radar.id = "radar:18";
-radar.source = enc::ContactSource::Radar;
-radar.state = enc::ContactState::Activated;
-radar.position = {-71.02, 42.35};
-radar.courseOverGround = 270;
-radar.speedOverGround = 4;
-estado = visor.upsertContacts({ais, radar}); // Comprobar cada Status.
-
-auto opciones = visor.contactSettings();
-opciones.automaticDanger = true;
-opciones.cpaLimitNm = 0.5;
-opciones.tcpaLimitMinutes = 12;
-opciones.vectors = enc::VectorMode::Relative;
-estado = visor.configureContacts(opciones);
+// Comprobar accepted antes de continuar.
+auto settings = viewer.contactSettings();
+settings.vectorMinutes = 6;
+settings.automaticDanger = true;
+settings.cpaLimitNm = 0.5;
+settings.tcpaLimitMinutes = 12;
+const auto configured = viewer.configureContacts(settings);
 ```
 
-`upsertContacts` valida todo el lote antes de modificarlo. Rechaza identificadores
-vacíos o repetidos, estados incompatibles, números inválidos, informes anteriores
-al ya confirmado y desbordes de capacidad. No retira los contactos ausentes del
-lote. Para eliminarlos existen `removeContact(id)` y `clearContacts()`.
-La capacidad inicial es 1000 y se puede configurar hasta 10000; no se garantiza
-una frecuencia de cuadro para ese máximo. `contactLayerInfo()` incluye contadores
-y un aviso al alcanzar el 90 % de la capacidad.
+`upsertContacts()` valida el lote completo antes de aplicarlo. Rechaza IDs repetidos,
+estados incompatibles, números inválidos, marcas futuras o anteriores al último
+informe del mismo ID y capacidad excedida. Los IDs ausentes del lote permanecen
+registrados. `removeContact()` y `clearContacts()` son las operaciones de retirada.
 
 ## Reloj, pérdida y reconocimiento
 
-El anfitrión avanza el tiempo con `advance(dt)`, que también actualiza contactos
-cuando el radar está oculto o pausado. Si administra ambos relojes por separado,
-puede usar `advanceContacts(dt)`; no llamar a ambos para el mismo intervalo.
-`render()` no modifica el tiempo ni extrapola las posiciones reportadas.
+La aplicación avanza el tiempo con `advanceContacts(dt)` o con `advance(dt)`, que
+actualiza también radar. No utilizar ambos para el mismo intervalo. El reloj
+continúa con la capa oculta; `render()` no avanza el tiempo ni extrapola posiciones.
 
-Un informe sin `timestampSeconds` usa el tiempo local actual. Para sensores que
-usen UTC u otro reloj, el adaptador debe traducir sus marcas al reloj del visor.
-No se aceptan fechas futuras. Al superar `lostAfterSeconds`, inicialmente 180 s,
-el estado evaluado pasa a perdido. Un nuevo informe vigente puede recuperarlo.
+`timestampSeconds` debe pertenecer a ese reloj, estar entre cero y el tiempo actual
+y no retroceder respecto del informe anterior. Un adaptador que recibe UTC u otro
+reloj debe hacer la conversión. Omitir la marca equivale a fechar el informe en el
+momento de entrega, lo que puede ocultar latencia de recepción.
 
-Peligro, pérdida y adquisición automática tienen indicación visual y parpadeo
-hasta reconocimiento. `acknowledgeContact(id)` reconoce el estado actual; un
-perdido reconocido deja de dibujarse, pero permanece consultable hasta retirarlo.
-El reconocimiento de peligro no cancela el peligro. No hay alertas sonoras,
-registro de alarmas ni gestión de alertas de puente.
-Si un cambio de configuración o de datos del buque propio despeja una condición
-y después vuelve a provocarla, su reconocimiento anterior no silencia la nueva
-indicación.
+Al superar `lostAfterSeconds`, inicialmente 180 s, el estado evaluado pasa a `Lost`.
+Un informe posterior vigente puede recuperarlo. Peligro, pérdida y adquisición
+automática tienen indicaciones visuales; `acknowledgeContact(id)` reconoce las
+condiciones presentes:
 
-## Vectores, trazas y CPA/TCPA
+- Reconocer peligro no elimina la condición peligrosa.
+- Reconocer pérdida oculta el contacto, pero conserva sus datos hasta retirarlo.
+- Una condición que desaparece y vuelve a producirse requiere un reconocimiento nuevo.
 
-Los vectores usan COG/SOG sobre el fondo, con horizonte inicial de seis minutos.
-El modo relativo resta COG/SOG del buque propio y requiere ambos datos al
-configurarlo. Una leyenda indica el modo, horizonte y referencia `GROUND`.
-`destination()` ofrece el avance geográfico esférico usado por los ejemplos.
+La aplicación sigue siendo responsable de notificaciones, alertas sonoras y
+registro de eventos. El módulo no implementa gestión de alertas de puente.
 
-Con posición y velocidad de ambos buques, `ContactInfo` informa distancia,
-demora, CPA y TCPA. La evaluación es una aproximación local de velocidad
-constante; un TCPA negativo corresponde a un encuentro pasado. Con
-`automaticDanger=true`, sólo se marca el umbral automático en el horizonte futuro
-configurado. `Contact::dangerous` permite aportar además una evaluación externa.
-Con velocidad relativa cero, se usa la distancia actual como CPA y TCPA igual a
-cero para evaluar la proximidad constante.
-Estos valores no constituyen un sistema anticolisión validado.
+## Vectores e historial
 
-Las posiciones pasadas se muestrean a intervalos regulares entre informes,
-interpolando el tramo recibido; no son muestras adicionales del sensor. Por
-defecto se conservan 32 puntos cada 30 s. La silueta a escala real requiere
-dimensiones y rumbo, y se dibuja cuando supera 24 píxeles de longitud en pantalla.
-Cambiar el intervalo de muestreo o recuperar un contacto perdido reinicia su
-historial; no se mezclan intervalos ni se inventa una traza a través de la pérdida.
-Los contactos conservan colores semánticos de día y de noche: el peligro sigue
-rojo y los contactos normales cambian a un verde legible sobre fondo oscuro.
-La presentación roja del PPI nocturno pertenece al vídeo radar, una capa distinta.
+Los vectores representan COG/SOG sobre el fondo. El modo inicial es `True`; el
+modo `Relative` resta la velocidad propia y exige COG/SOG del buque propio. Debe
+entregarse una solución propia válida antes de habilitarlo. Mientras permanezca
+activo, una actualización que retire esa velocidad propia será rechazada.
+La leyenda indica modo, horizonte y referencia `GROUND`.
+
+Las posiciones pasadas se obtienen por muestreo temporal e interpolación entre
+informes recibidos. No son mediciones adicionales del sensor. Por defecto se
+conservan 32 puntos a intervalos de 30 s. Cambiar el intervalo o recuperar un
+contacto perdido reinicia su historial para no unir tramos sin continuidad.
+
+La silueta real requiere dimensiones y HDG y aparece cuando su longitud supera
+24 píxeles en pantalla. Es un criterio distinto del umbral físico configurable
+del buque propio. Los colores semánticos de tráfico se conservan de día y de noche;
+la paleta roja nocturna del PPI corresponde a otra capa.
+
+## Evaluación CPA/TCPA
+
+Con posición propia se calculan distancia y demora. Para CPA/TCPA hacen falta
+COG/SOG de ambos buques. La evaluación utiliza un plano local y velocidad constante;
+no incorpora ROT ni maniobras futuras.
+
+- CPA se expresa en millas náuticas y TCPA en minutos.
+- Un TCPA negativo indica que el mínimo calculado pertenece al pasado.
+- Con velocidad relativa nula se utiliza la distancia actual como CPA y TCPA igual a cero.
+- `automaticDanger=true` activa peligro cuando CPA y TCPA cumplen ambos umbrales
+  en el horizonte futuro configurado. No se aplica a contactos perdidos.
+- `Contact::dangerous` permite añadir una evaluación externa; el reconocimiento no la desactiva.
+
+Esta aproximación no constituye un sistema anticolisión validado. El cálculo de
+CPA/TCPA y la [predicción del buque propio](buque-propio.md#prediccion) son modelos
+distintos; una curva propia visible no modifica automáticamente el CPA de contactos.
+
+## Configuración, consultas y selección
+
+| Parámetro | Valor inicial | Observación |
+| --- | --- | --- |
+| `capacity` | 1000 | Configurable entre 1 y 10000, sin bajar del número ya registrado. |
+| `vectorMinutes` | 6 | Horizonte entre 0 y 60 minutos. |
+| `lostAfterSeconds` | 180 | Debe ser positivo. |
+| `historyIntervalSeconds`, `historyPoints` | 30, 32 | Intervalo positivo; hasta 256 puntos. |
+| `automaticDanger` | `false` | CPA/TCPA puede consultarse sin activar peligro automático. |
+| `cpaLimitNm`, `tcpaLimitMinutes` | 0.5, 12 | Umbrales no negativos. |
+| `showSleeping`, `sleepingRangeNm` | `true`, 0 | Cero desactiva el filtro por distancia. |
+
+`contactLayerInfo()` informa cantidades, capacidad y proximidad al límite (90 %).
+La capacidad máxima aceptada no garantiza una frecuencia de cuadro determinada.
+
+`contacts()` y `contact(id)` devuelven copias del informe y estado evaluado: edad,
+visibilidad, reconocimiento, magnitudes relativas e historial. `pickContacts()`
+consulta contactos visibles dentro de una tolerancia lógica respecto de su punto
+de referencia y los ordena por distancia al cursor, incluso durante la fase apagada
+del parpadeo. `selectContact()` no afecta a la selección de objetos ENC.
+
+Los filtros de AIS dormidos no ocultan contactos seleccionados o peligrosos.
+Ocultar toda la capa conserva datos y reloj. Cargar o descargar cartas conserva
+contactos e identificadores. La capa de buque propio tiene visibilidad independiente.
+
+<a id="presentacion-y-trazabilidad"></a>
 
 ## Presentación y trazabilidad
 
-Las referencias de presentación son las tablas 1–4 del anexo 1 de
+La referencia visual es el anexo 1 de
 [OMI SN.1/Circ.243/Rev.2 y Corr.1](https://wwwcdn.imo.org/localresources/en/OurWork/Safety/Documents/IMO%20Documents%20related%20to/SN.1-Circ.243-Rev.2%20%2B%20Corr.1.pdf).
-La siguiente tabla describe lo que implementa este motor; no acredita conformidad
-completa, ensayos normativos ni certificación OMI/IHO.
+La tabla delimita la implementación del repositorio; no acredita conformidad normativa.
 
-| Referencia | Implementación en la biblioteca | Fuera de alcance o parcial |
+| Referencia | Subconjunto representado | No implementado por este módulo |
 | --- | --- | --- |
-| Tabla 1: buque propio | Doble círculo y línea de rumbo cuando se aporta. | Silueta propia, antena, línea transversal, vector, predictor y traza propios. |
-| Tabla 2: blancos radar | Círculo, adquisición segmentada, peligro rojo, pérdida con cruz, selección por esquinas y vectores. | Adquisición/tracking del sensor y blancos de referencia. |
-| Tabla 3: AIS | Triángulo dormido/activo, orientación, ausencia de rumbo, peligro, pérdida, rumbo/giro, selección y silueta. | AIS AtoN, AIS-SART, aeronaves SAR y presentación SAR específica. |
-| Tabla 4: asociados | Elección AIS o radar; AIS asociado con círculo adicional y alternativa radar con triángulo inscrito en un círculo mayor. | Correlación automática de sensores. |
-| Tablas 2–3: historial | Puntos separados por tiempo, derivados de los informes recibidos. | Reconstrucción de una trayectoria medida no recibida. |
-| Tabla 2: prueba | `testTarget` muestra X junto al contacto y en el mapa. | Autocomprobación del equipo o del sensor. |
+| Tabla 1, buque propio | Doble círculo, casco, CCRP, antena, líneas y predicción. | Traza histórica propia y dinámica del buque. |
+| Tabla 2, radar | Blanco seguido, adquisición, peligro, pérdida, selección y vector. | Adquisición y seguimiento desde vídeo. |
+| Tabla 3, AIS | Dormido/activo, orientación, ausencia de HDG, giro, peligro y pérdida. | AIS AtoN, AIS-SART y presentación SAR específica. |
+| Tabla 4, asociados | Presentación AIS o radar con indicación de asociación. | Correlación automática de fuentes. |
+| Historial y prueba | Puntos temporales y marca `testTarget`. | Autocomprobación del equipo y reconstrucción de datos no recibidos. |
 
-La simbología de cartas se documenta por separado en
-[visualización S-57](visualizacion.md): este módulo de contactos no incorpora la
-biblioteca de presentación IHO S-52. Los colores, tamaños y trazos son una
-implementación gráfica propia sin calibración fotométrica normativa.
-
-## Consulta y ejemplo
-
-`contacts()` y `contact(id)` devuelven el informe y su estado evaluado, incluyendo
-edad, reconocimiento y visibilidad. `pickContacts(punto, tolerancia)` devuelve
-contactos visibles dentro del radio indicado, medido en píxeles lógicos desde su
-punto de referencia, ordenados por distancia al cursor, aunque estén en la fase
-apagada del parpadeo. `selectContact(id)` utiliza identificadores independientes
-de los `FeatureId` de las cartas. Cargar o cambiar ENC conserva los contactos.
-
-`showSleeping` y `sleepingRangeNm` filtran AIS dormidos; los contactos seleccionados
-o peligrosos no se ocultan por ese filtro. Ocultar toda la capa no elimina sus
-datos ni detiene su reloj. Los contactos se dibujan después de imágenes y PPI.
-
-![Contactos en presentación nocturna](images/contacts-night.png)
-
+Los trazos y colores son propios, sin calibración fotométrica normativa. La
+presentación cartográfica se describe por separado en [visualización](visualizacion.md).
 El [ejemplo avanzado](../examples/advanced/README.md) y el
-[visor completo con `--contacts`](../examples/viewer/README.md) incluyen sensores
-sintéticos que usan exactamente esta API. Ningún ejemplo requiere una conexión
-AIS o radar para explorar los estados.
+[visor](../examples/viewer/README.md) permiten inspeccionar estados con informes
+sintéticos, sin una conexión AIS o radar.

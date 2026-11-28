@@ -3,6 +3,7 @@
 #pragma once
 #include "chart_types.h"
 #include "contact_state.h"
+#include "ownship_state.h"
 #include "radar_overlay.h"
 #include "raster_overlay.h"
 #include "spatial_index.h"
@@ -46,6 +47,7 @@ struct SceneState {
     std::shared_ptr<overlays::GpuResources> gpu = std::make_shared<overlays::GpuResources>();
     overlays::Radar radar;
     ContactsState contacts;
+    OwnShipState ownShip;
     double centerX = 0, centerLat = 0, referenceLatitude = 0, zoom = 100;
     enc::Projection projection = enc::Projection::LocalEquirectangular;
     double rotation = 0;

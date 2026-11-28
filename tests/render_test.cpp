@@ -81,7 +81,17 @@ void checkImages(enc::Viewer& viewer, const std::filesystem::path& temp) {
 void checkRadar(enc::Viewer& viewer, const std::filesystem::path& output) {
     const auto baseline = capture(viewer);
     viewer.enableRadar(true);
-    require(viewer.radarInfo().echoCount > 100, "No se construyeron ecos de las cartas.");
+    auto radarSetup = viewer.radarInfo().settings;
+    radarSetup.origin = viewer.camera().center;
+    radarSetup.rangeNm = 1.5;
+    ok(viewer.configureRadar(radarSetup));
+    std::vector<enc::RadarEcho> fixtureEchoes;
+    for (int i = 0; i < 400; ++i)
+        fixtureEchoes.push_back(
+            {enc::destination(radarSetup.origin, i * 137.5, .1 + 1.2 * (i % 37) / 37), 1});
+    ok(viewer.setRadarEchoes(fixtureEchoes));
+    require(viewer.radarInfo().echoCount == 400,
+            "No conserva los ecos suministrados por el anfitrion.");
     const auto first = capture(viewer);
     require(phosphor(first, false) > phosphor(baseline, false) + 200,
             "PPI diurno sin ecos verdes.");

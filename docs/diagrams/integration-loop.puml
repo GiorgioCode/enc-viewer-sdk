@@ -1,0 +1,37 @@
+' integration-loop.puml — Orden recomendado de llamadas en el bucle consumidor.
+@startuml
+title Integración · un ciclo de la aplicación
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #243B53
+skinparam ArrowColor #486581
+skinparam NoteBackgroundColor #FFF8E8
+actor "Bucle de aplicación" as app
+queue "Cola de sensores" as sensors
+participant ChartStreamer as stream
+participant Viewer
+participant "Contexto / framebuffer" as gl
+app -> gl : activar contexto y destino
+app -> Viewer : resize(tamaño lógico)
+opt carga por región habilitada
+  app -> stream : poll(viewer)
+  stream -> Viewer : aplicar revisión si está lista
+end
+app -> sensors : retirar informes pendientes
+sensors --> app : datos ya adaptados
+app -> Viewer : setOwnShipReport / upsertContacts / setRadarEchoes
+app -> Viewer : advance(dt)
+note right of Viewer
+  Alternativa con relojes separados:
+  advanceContacts(dtContactos)
+  advanceRadar(dtRadar)
+end note
+app -> Viewer : render(región física)
+Viewer -> gl : dibujar y restaurar estado
+Viewer --> app : Status
+app -> gl : dibujar interfaz y presentar buffers
+note over app, Viewer
+  Llamadas serializadas. La aplicación entrega nuevas posiciones;
+  advance no extrapola los informes y render no avanza el tiempo.
+end note
+@enduml

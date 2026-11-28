@@ -18,7 +18,8 @@ def main():
         if not re.search(r'version 18\.', version):
             parser.error('Se requiere clang-format 18 para un formato reproducible.')
         sources = sorted(p for folder in ('src', 'include', 'tests', 'examples')
-                         for p in (root / folder).rglob('*') if p.suffix in ('.h', '.cpp'))
+                         for p in (root / folder).rglob('*') if p.suffix in ('.h', '.cpp')
+                         and 'third_party' not in p.relative_to(root).parts)
         mode = ['--dry-run', '--Werror'] if args.check else ['-i']
         return subprocess.call([args.executable, *mode, *map(str, sources)])
     except (OSError, subprocess.CalledProcessError) as error:

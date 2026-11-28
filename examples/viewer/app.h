@@ -2,6 +2,7 @@
 // La ventana, los diálogos, controles y callbacks están aquí, fuera de la biblioteca reutilizable.
 #pragma once
 #include "../common/contact_scenario.h"
+#include "../common/radar_scenario.h"
 #include <GLFW/glfw3.h>
 #include <enc/enc.h>
 #include <optional>
@@ -54,6 +55,7 @@ struct App {
     int streamWidth = 0, streamHeight = 0;
     double cameraStableSince = 0;
     enc_examples::ContactScenario contactScenario;
+    enc_examples::RadarScenario radarScenario;
     std::optional<enc::ContactId> selectedContactId;
     int width = 1280, height = 800, frameWidth = 1280, frameHeight = 800;
     int layerScroll = 0, attributeScroll = 0;

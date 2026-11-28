@@ -1,8 +1,7 @@
 // overlays.cpp — Operaciones públicas de capas GeoTIFF y radar.
-// Valida parámetros en CPU, conserva identificadores de imagen y separa simulación de ecos externos.
+// Valida parámetros en CPU, conserva identificadores de imagen y recibe ecos geográficos del anfitrión.
 #include "detail/camera.h"
 #include "detail/gdal_support.h"
-#include "detail/radar_scene.h"
 #include "viewer_impl.h"
 #include <algorithm>
 #include <atomic>
@@ -169,8 +168,11 @@ Result<OverlayId> Viewer::addDemoGeoTiff() {
 }
 void Viewer::enableRadar(bool visible) {
     auto& radar = impl_->scene.radar;
-    if (visible && !radar.initialized)
-        detail::initializeRadar(impl_->scene);
+    if (visible && !radar.initialized) {
+        const auto c = camera();
+        radar.origin = radar.measurementOrigin = {c.center.lon, c.center.lat};
+        radar.initialized = true;
+    }
     radar.visible = visible;
 }
 Status Viewer::configureRadar(const RadarSettings& settings) {
@@ -180,28 +182,49 @@ Status Viewer::configureRadar(const RadarSettings& settings) {
         !detail::finite(settings.rpm) || settings.rpm < 1 || settings.rpm > 120)
         return detail::invalid("Radar requiere origen WGS84, alcance 0.125..48 NM, alfa 0..1, "
                                "ganancia 0..10 y RPM 1..120.");
+    if (settings.mode == RadarMode::Simulation)
+        return {ErrorCode::Unsupported,
+                "Los sensores simulados pertenecen al anfitrión; suministrar RadarEcho en "
+                "ExternalEchoes.",
+                {}};
+    if (settings.mode != RadarMode::ExternalEchoes ||
+        (settings.reference != RadarReference::Manual &&
+         settings.reference != RadarReference::OwnShip))
+        return detail::invalid("Modo o referencia radar inválido.");
+    if (settings.reference == RadarReference::OwnShip) {
+        const auto& ship = impl_->scene.ownShip.settings;
+        const auto found =
+            std::find_if(ship.sensors.begin(), ship.sensors.end(), [&](const auto& m) {
+                return m.id == settings.antennaId && m.kind == SensorKind::Radar;
+            });
+        if (!ship.geometry || found == ship.sensors.end())
+            return detail::invalid("Seleccionar una antena radar instalada en el buque.");
+    }
     auto& r = impl_->scene.radar;
-    const bool external = settings.mode == RadarMode::ExternalEchoes;
-    const bool rebuild = r.external != external || r.origin.lon != settings.origin.lon ||
-                         r.origin.lat != settings.origin.lat || r.rangeNm != settings.rangeNm;
     r.visible = settings.visible;
     r.paused = settings.paused;
-    r.external = external;
-    r.origin = {settings.origin.lon, settings.origin.lat};
+    r.external = true;
+    r.followOwnShip = settings.reference == RadarReference::OwnShip;
+    r.antennaId = settings.antennaId;
     r.rangeNm = settings.rangeNm;
     r.opacity = settings.opacity;
     r.gain = settings.gain;
     r.rpm = settings.rpm;
     r.initialized = true;
-    if (!external)
-        detail::buildRadarScene(impl_->scene);
-    else if (rebuild)
-        r.clearScene();
+    if (r.followOwnShip)
+        detail::updateOwnShipRadar(impl_->scene);
+    else {
+        r.available = true;
+        r.indication.clear();
+        r.origin = r.measurementOrigin = {settings.origin.lon, settings.origin.lat};
+    }
     return {};
 }
+
 Status Viewer::setRadarOrigin(GeoPoint origin) {
     auto settings = radarInfo().settings;
     settings.origin = origin;
+    settings.reference = RadarReference::Manual;
     return configureRadar(settings);
 }
 Status Viewer::changeRadarRange(int direction) {
@@ -209,10 +232,6 @@ Status Viewer::changeRadarRange(int direction) {
         return detail::invalid("El paso de alcance debe ser -1 o +1.");
     auto& r = impl_->scene.radar;
     r.changeRange(direction);
-    if (!r.external)
-        detail::buildRadarScene(impl_->scene);
-    else
-        r.clearScene();
     return {};
 }
 Status Viewer::setRadarEchoes(const std::vector<RadarEcho>& echoes) {
@@ -231,20 +250,36 @@ Status Viewer::setRadarEchoes(const std::vector<RadarEcho>& echoes) {
 }
 RadarInfo Viewer::radarInfo() const {
     const auto& r = impl_->scene.radar;
-    return {{r.visible,
-             r.paused,
-             r.external ? RadarMode::ExternalEchoes : RadarMode::Simulation,
-             {r.origin.lon, r.origin.lat},
-             r.rangeNm,
-             r.opacity,
-             r.gain,
-             r.rpm},
-            r.seconds,
-            r.sweep(),
-            r.coast.size()};
+    RadarInfo out;
+    out.settings = {r.visible,
+                    r.paused,
+                    RadarMode::ExternalEchoes,
+                    {r.measurementOrigin.lon, r.measurementOrigin.lat},
+                    r.rangeNm,
+                    r.opacity,
+                    r.gain,
+                    r.rpm,
+                    r.followOwnShip ? RadarReference::OwnShip : RadarReference::Manual,
+                    r.antennaId};
+    out.seconds = r.seconds;
+    out.sweepRadians = r.sweep();
+    out.echoCount = r.coast.size();
+    out.available = r.available;
+    out.indication = r.indication;
+    if (r.available && r.initialized)
+        out.antennaPosition = GeoPoint{r.origin.lon, r.origin.lat};
+    return out;
+}
+Status Viewer::advanceRadar(double seconds) {
+    auto& radar = impl_->scene.radar;
+    if (!detail::finite(seconds) || seconds < 0 || !detail::finite(radar.seconds + seconds))
+        return detail::invalid("Tiempo de radar inválido.");
+    radar.advance(seconds);
+    return {};
 }
 Status Viewer::advance(double seconds) {
-    if (!detail::finite(seconds) || seconds < 0)
+    if (!detail::finite(seconds) || seconds < 0 ||
+        !detail::finite(impl_->scene.radar.seconds + seconds))
         return detail::invalid("El tiempo transcurrido debe ser finito y no negativo.");
     if (auto status = advanceContacts(seconds); !status)
         return status;

@@ -312,14 +312,20 @@ Status Viewer::acknowledgeContact(const ContactId& id) {
     return {};
 }
 Status Viewer::setOwnShip(std::optional<OwnShip> ship) {
-    if (ship && (!detail::validGeo(ship->position) || !angle(ship->heading) ||
-                 !angle(ship->courseOverGround) || !speed(ship->speedOverGround)))
-        return detail::invalid("Datos de buque propio inválidos.");
+    if (ship)
+        if (auto status = detail::validateOwnShip(*ship); !status)
+            return status;
     if (impl_->scene.contacts.settings.vectors == VectorMode::Relative &&
         (!ship || !ship->courseOverGround || !ship->speedOverGround))
         return detail::invalid("Conservar COG/SOG propio mientras se usan vectores relativos.");
     const auto before = contactSnapshot(impl_->scene.contacts);
     impl_->scene.contacts.ownShip = ship;
+    impl_->scene.ownShip.report = ship ? std::optional<OwnShipReport>{OwnShipReport{
+                                             *ship, ShipReference::CCRP, {}, ShipReference::CCRP}}
+                                       : std::nullopt;
+    impl_->scene.ownShip.indication.clear();
+    detail::updateOwnShipNavigation(impl_->scene);
+    detail::updateOwnShipRadar(impl_->scene);
     refreshAcknowledgements(impl_->scene.contacts, before);
     return {};
 }

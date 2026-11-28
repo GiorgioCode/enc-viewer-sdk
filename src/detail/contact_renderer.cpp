@@ -75,20 +75,6 @@ void drawContacts(SceneState& s) {
     glDisable(GL_LINE_STIPPLE);
     glLineWidth(1.5f);
     const unsigned normal = s.nightMode ? 0x51D69B : 0x006B44;
-    if (state.ownShip) {
-        const auto& own = *state.ownShip;
-        const auto p = toScreen(s, {own.position.lon, own.position.lat});
-        colour(normal);
-        glPushMatrix();
-        glTranslated(p.x, p.y, 0);
-        circle(5);
-        circle(9);
-        glPopMatrix();
-        if (own.heading) {
-            const auto a = screenBearing(s, own.position, *own.heading) * kPi / 180;
-            line(p.x, p.y, p.x + 45 * std::sin(a), p.y - 45 * std::cos(a));
-        }
-    }
     bool any = false, test = false;
     for (const auto& entry : state.records) {
         // El aviso global identifica el modo de prueba incluso con el blanco fuera

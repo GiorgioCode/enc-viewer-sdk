@@ -1,149 +1,166 @@
-# Visualización de cartas S-57
+# Presentación de cartas S-57
 
-Esta guía describe la composición de celdas, las reglas de presentación y la
-navegación de [`enc::Viewer`](../include/enc/viewer.h). Las opciones pertenecen a
-la biblioteca; los botones, atajos y diálogos pertenecen a los
-[ejemplos de implementación](../examples/README.md).
+Esta guía explica cómo el visor decide qué celdas, objetos, símbolos y etiquetas
+mostrar. Los controles pertenecen a `Presentation`, las reglas por clase y la
+cámara. La interfaz que los expone corresponde a la aplicación.
+
+## Configurar la presentación
+
+La aplicación puede partir del estado actual y modificar sólo los campos necesarios:
+
+```cpp
+auto presentation = viewer.presentation();
+presentation.automaticMosaic = true;
+presentation.respectScale = true;
+presentation.displayMode = enc::DisplayMode::Standard;
+presentation.textScale = 1.2;
+presentation.labelDensity = 0.8;
+presentation.preferNationalNames = true;
+const auto configured = viewer.setPresentation(presentation);
+// Comprobar configured: se valida el conjunto antes de aplicarlo.
+```
+
+El modo inicial es `All`. Las categorías propias del motor son `Base`, `Standard`
+y `Other`: `DisplayMode::Base` muestra la primera; `Standard`, las dos primeras;
+`All`, las tres. No se establece una equivalencia completa con las categorías de
+una biblioteca de presentación S-52.
 
 ## Mosaico y cobertura
 
-`Presentation::automaticMosaic=true` ordena las celdas de generales a detalladas,
-usando escala de compilación y propósito de navegación. Las coberturas `M_COVR`
-con `CATCOV=1` delimitan la superficie utilizable; `CATCOV=2` y los anillos
-interiores excluyen zonas sin datos. Cuando una celda detallada cubre un punto,
-oculta allí la información de las celdas inferiores. El recorte se aplica al
-dibujo y a la selección, para que el cursor consulte los objetos que se ven.
+Con `automaticMosaic=true`, las celdas se ordenan de generales a detalladas según
+su escala de compilación y propósito. Las áreas `M_COVR/CATCOV=1` delimitan cobertura;
+`CATCOV=2` y los anillos interiores excluyen zonas sin datos. Una celda detallada
+oculta la información de las inferiores sólo donde tiene cobertura efectiva.
+El recorte se aplica también a la selección para mantener coherencia con lo visible.
 
-Si falta cobertura válida, se utiliza la extensión disponible como alternativa.
-`visibleCells()` devuelve las celdas candidatas de la vista, sus escalas y el
-factor de ampliación; no calcula porcentajes de cobertura visible. Desactivar el
-mosaico muestra las celdas superpuestas, útil para inspeccionar los datos.
+Si no hay cobertura válida, se utiliza la extensión disponible. Desactivar el
+mosaico muestra las celdas superpuestas y permite inspeccionar sus diferencias.
+`visibleCells()` informa las candidatas, escala y factor de ampliación, no un
+porcentaje de superficie visible.
 
-La cámara descarta celdas demasiado detalladas para una vista general mediante
-`detailThreshold`, cuyo valor inicial es 8, cuando su cobertura puede obtenerse
-de cartas generales. Conserva las celdas que aportan cobertura única y omite las
-cartas generales totalmente tapadas en la vista. Esto regula la presentación de
-los datos cargados. Para evitar también su lectura, combinarlo con la
-[carga progresiva por región](carga-progresiva.md).
+`detailThreshold`, inicialmente 8, reduce la presentación de cartas demasiado
+detalladas para una vista general cuando otras cartas aportan esa cobertura.
+Se conservan las celdas con cobertura única y se omiten las generales totalmente
+tapadas en la vista. Esta decisión no descarga datos ya leídos. Para reducir además
+lectura y memoria, usar [carga progresiva](carga-progresiva.md).
 
-## Escala y cantidad de detalle
+## Escala física y filtros
 
-`scaleInfo()` proporciona el denominador, metros por píxel lógico y dimensiones
-de una barra de escala. Su cálculo es local al centro de la vista. La propiedad
-`millimetresPerPixel`, inicialmente 0.2645833333, relaciona píxeles lógicos con
-tamaño físico: el anfitrión debe calibrarla si necesita una escala física precisa.
-El tamaño del framebuffer HiDPI se informa por separado en `RenderTarget`.
+`scaleInfo()` devuelve denominador, metros por píxel lógico y dimensiones de la
+barra de escala. El cálculo es local al centro de la vista. La relación entre
+píxeles lógicos y tamaño físico procede de `millimetresPerPixel`, inicialmente
+0.2645833333 mm. La aplicación debe calibrarla si necesita una escala física precisa.
+El tamaño físico del framebuffer HiDPI se entrega por separado en `RenderTarget`.
 
-Con `respectScale=true`, se aplican `SCAMIN` y `SCAMAX` a puntos, líneas y áreas.
-Los objetos de categoría base se conservan; un objeto seleccionado puede superar
-el filtro de escala. No se omiten por ello los filtros de categoría o de capa.
-`showScaleBar` y `showOverscale` controlan los indicadores. El aviso de
-sobreescala indica que una celda se amplía más allá de su escala de compilación;
-no añade precisión a los datos.
+Con `respectScale=true`, `SCAMIN` y `SCAMAX` filtran puntos, líneas y áreas. Los
+objetos de categoría base se conservan y la selección puede superar el filtro de
+escala, pero no los filtros de categoría o capa. Un objeto ausente puede deberse
+a cualquiera de esas decisiones; ver [diagnóstico](diagnostico.md).
 
-```cpp
-auto p = visor.presentation();
-p.automaticMosaic = true;
-p.respectScale = true;
-p.displayMode = enc::DisplayMode::Standard;
-p.textScale = 1.2;
-p.labelDensity = 0.8;
-p.preferNationalNames = true;
-const auto estado = visor.setPresentation(p); // Comprobar Status antes de continuar.
-const auto escala = visor.scaleInfo();
-const auto celdas = visor.visibleCells();
-```
+`showScaleBar` y `showOverscale` controlan los indicadores. La sobreescala señala
+que una carta se amplía más allá de su escala de compilación; el zoom no aumenta
+la precisión ni el detalle de origen.
 
-Las categorías propias son `Base`, `Standard` y `Other`. `DisplayMode::Base`
-conserva la primera; `Standard` incluye las dos primeras y `All` las tres.
-La clasificación es un subconjunto del motor, sin equivalencia completa con
-las categorías de una biblioteca de presentación S-52.
+## Reglas por clase
 
-## Reglas configurables
-
-[`PortrayalRule`](../include/enc/portrayal.h) permite cambiar categoría, prioridad,
-color de relleno y línea, ancho y patrón por clase. Colores como `0x336699`
-representan RGB. Las reglas se aplican a superficies y trazos; la interpretación
-de atributos y los símbolos náuticos especializados siguen sus dibujantes.
+`PortrayalRule` modifica categoría, prioridad, relleno y trazo por clase S-57.
+Los colores se expresan como RGB hexadecimal. Los símbolos especializados siguen
+su interpretación de atributos; cambiar la regla de una clase no reemplaza su
+decodificador de símbolos.
 
 ```cpp
-enc::PortrayalRule costa;
-costa.objectClass = "COALNE";
-costa.category = enc::DisplayCategory::Base;
-costa.priority = 8;
-costa.line = 0x365E69;
-costa.lineWidth = 2;
-costa.pattern = enc::LinePattern::Solid;
-const auto estadoReglas = visor.setPortrayalRules({costa});
+enc::PortrayalRule coastline;
+coastline.objectClass = "COALNE";
+coastline.category = enc::DisplayCategory::Base;
+coastline.priority = 8;
+coastline.line = 0x365E69;
+coastline.lineWidth = 2;
+coastline.pattern = enc::LinePattern::Solid;
+const auto configured = viewer.setPortrayalRules({coastline});
 ```
 
-Cada llamada parte de `defaultPortrayalRules()` y reemplaza las clases indicadas;
-no acumula cambios de llamadas anteriores. Un lote inválido o con clases repetidas
-se rechaza completo. `setPortrayalRules({})` restaura las reglas predeterminadas.
-Los colores personalizados también pasan por la transformación del tema nocturno.
+Cada llamada parte de `defaultPortrayalRules()` y sustituye las clases indicadas;
+no acumula modificaciones de llamadas previas. Un lote inválido o con clases
+repetidas se rechaza sin cambios. `setPortrayalRules({})` restaura los valores
+predeterminados. El tema nocturno transforma también los colores personalizados.
 
 ## Profundidades y peligros
 
-`shallowDepth`, `safetyDepth` y `deepDepth` controlan colores de profundidad,
-ordenados de menor a mayor. `safetyContour` es una petición independiente: el
-motor resalta, en cada celda, el contorno `DEPCNT/VALDCO` igual o inmediatamente
-más profundo que el solicitado. Si no existe, esa celda informa un valor ausente.
-`depthInfo()` devuelve el resultado por celda y un contorno común sólo cuando
-coincide en todas las celdas candidatas.
+`shallowDepth`, `safetyDepth` y `deepDepth` definen umbrales cromáticos en metros,
+ordenados de menor a mayor. `safetyContour` solicita por separado un contorno:
+para cada celda se elige el `DEPCNT/VALDCO` disponible igual o inmediatamente más
+profundo. Si no existe, esa celda informa un valor ausente.
 
-Las sondas distinguen profundidades menores o iguales a `safetyDepth`.
-Los objetos `WRECKS`, `OBSTRN` y `UWTROC` reciben un resaltado básico de peligro
-según `VALSOU`, `WATLEV` y ese umbral; `FeatureInfo::danger` expone la misma
-evaluación. No contempla calado, marea, margen bajo quilla o una comprobación
-anticipada de ruta. Es una presentación condicional limitada.
+Por ejemplo, si se solicitan 5 m y una celda sólo tiene contornos de 2, 10 y 20 m,
+se resalta el de 10 m. `depthInfo()` informa el resultado por celda y sólo devuelve
+un contorno común cuando coincide en todas las candidatas.
 
-## Texto y consultas comprensibles
+Las sondas distinguen las profundidades menores o iguales a `safetyDepth`.
+`WRECKS`, `OBSTRN` y `UWTROC` reciben una evaluación básica según `VALSOU`, `WATLEV`
+y ese umbral; `FeatureInfo::danger` expone el mismo resultado. No se consideran
+calado, marea, margen bajo quilla ni comprobaciones de derrota. Los términos de
+seguridad de la API identifican controles visuales, no una validación operativa.
 
-La lectura solicita `RECODE_BY_DSSI=ON` a GDAL para convertir los atributos a
-UTF-8 según la codificación declarada por la celda, como describe el
-[controlador S-57 de GDAL](https://gdal.org/en/stable/drivers/vector/s57.html).
-Las etiquetas se decodifican como UTF-8 y se dibujan con un atlas incorporado
-derivado de DejaVu Sans. Se incluyen latín extendido, griego, cirílico y puntuación
-general; los puntos de código no incluidos utilizan un glifo sustituto. No hay
-dependencia de FreeType en ejecución, ni tipografía compleja, escritura de derecha
-a izquierda o cobertura universal de idiomas.
+## Símbolos y asociación de equipos
 
-`preferNationalNames` prioriza `NOBJNM`, con alternativa `OBJNAM`. `textScale`
-admite 0.5–3 y `labelDensity` 0.1–4. El distribuidor reserva símbolos, prueba varias
-posiciones y recuerda la posición elegida entre cuadros. Las etiquetas pueden
-desplazarse u omitirse al cambiar escala o densidad; no se garantiza que todos los
-nombres sean visibles. La selección mejora la prioridad del objeto consultado.
+El motor interpreta atributos como `BOYSHP`, `BCNSHP`, `COLOUR`, `COLPAT`, `CATCAM`,
+`TOPSHP`, `CATLMK` y `WATLEV`. Para asociar luces, marcas y otras ayudas con una
+estructura utiliza referencias `LNAM_REFS` y, si no están disponibles, coincidencia
+de posición. La asociación queda limitada a la misma celda, identificada por su
+ruta completa.
 
-`pickAll(punto, tolerancia, limite)` obtiene varios objetos visibles bajo el cursor.
-El anfitrión puede recorrerlos y llamar a `select(id)`, como hace Ctrl+clic en los
-ejemplos. `description` y `decodedAttributes` de `FeatureInfo` exponen los nombres
-y valores descritos por los diccionarios S-57 de GDAL. Se conserva el acrónimo
-original; las descripciones disponibles provienen de GDAL y pueden estar en inglés.
+Los sectores `SECTR1/SECTR2` se representan con arcos esquemáticos, incluidos los
+que cruzan 0°. El trazado aplica la dirección recíproca a las demoras de sector
+para dibujarlas desde la luz. No se deduce región IALA si falta el color lateral.
+
+`describeSymbol()` devuelve una descripción consultable y `symbolExamples()`
+proporciona 44 ejemplos. `renderSymbolCatalogue()` los dibuja con el tema activo.
+Son herramientas para inspeccionar la interpretación del SDK, no un catálogo
+completo de simbología S-52.
+
+## Etiquetas y atributos
+
+La lectura solicita a GDAL `RECODE_BY_DSSI=ON` para convertir texto a UTF-8 según
+la codificación declarada por la celda. Ver la documentación del
+[controlador S-57](https://gdal.org/en/stable/drivers/vector/s57.html).
+El atlas incorporado cubre latín extendido, griego, cirílico y puntuación; otros
+caracteres utilizan un glifo sustituto. No se necesita FreeType en ejecución.
+
+`preferNationalNames` prioriza `NOBJNM` sobre `OBJNAM`. `textScale` admite 0.5–3
+y `labelDensity`, 0.1–4. La distribución de etiquetas reserva espacio para símbolos,
+prueba posiciones y conserva candidatos entre cuadros. Puede omitir nombres para
+evitar colisiones; seleccionar un objeto mejora su prioridad.
+
+`FeatureInfo::attributes` conserva acrónimos y valores originales.
+`description` y `decodedAttributes` añaden descripciones de los diccionarios GDAL,
+que pueden estar en inglés. Para consultar varios objetos superpuestos, usar
+`pickAll()` y presentar las alternativas en la aplicación.
 
 ## Proyección, giro e historial
 
 ```cpp
-visor.rememberView(); // Guardar una sola vez al comenzar el gesto.
-auto camara = visor.camera();
-camara.projection = enc::Projection::Mercator;
-camara.rotationDegrees = 30;
-const auto estadoCamara = visor.setCamera(camara);
-visor.previousView();
-visor.nextView();
+viewer.rememberView(); // Una vez al comenzar la modificación de vista.
+auto camera = viewer.camera();
+camera.projection = enc::Projection::Mercator;
+camera.rotationDegrees = 30;
+const auto configured = viewer.setCamera(camera);
 ```
 
-La proyección predeterminada es equirectangular local. Mercator admite centros
-hasta ±85.05112878°; no representa los polos. `pixelsPerDegree` conserva su
-significado en el eje longitudinal proyectado. La rotación es horaria en pantalla;
-los símbolos geográficos, el radar y los contactos usan la misma transformación.
-`zoomAt` mantiene el punto geográfico bajo el cursor también con giro.
+La proyección inicial es equirectangular local. Al configurar manualmente una
+vista local, situar `referenceLatitude` cerca de su región; ajusta la proporción
+longitudinal mediante el coseno de esa latitud. `fitBounds()` y los encuadres
+calculan esa referencia. `setCamera()` admite una referencia entre −80° y 80°.
 
-`Bounds` con `west > east` representa una región que cruza el antimeridiano.
-Las conversiones, la consulta y el encuadre admiten esa convención; las imágenes
-GeoTIFF que crucen esa línea deben dividirse antes de cargarlas. `fitFeatures`
-encuadra una selección de identificadores vigentes. El historial conserva hasta
-100 vistas y se agrupa con llamadas explícitas a `rememberView()`.
+Mercator admite centros hasta ±85.05112878° y no representa los polos.
+`pixelsPerDegree` escala las coordenadas proyectadas; no equivale directamente a
+metros por píxel. Para esa magnitud consultar `scaleInfo()`.
 
-Para experimentar con estas opciones, ver el
-[ejemplo avanzado](../examples/advanced/README.md) y los
-[contratos de la API](api.md).
+El giro positivo es horario en pantalla. Cartografía, imágenes y datos de
+navegación comparten la transformación; `zoomAt()` conserva el punto geográfico
+bajo el cursor también con giro. Si la orientación automática del buque está
+activa, ésta determina el giro efectivo; ver [navegación](buque-propio.md#orientacion-y-movimiento).
+
+`Bounds` con `west > east` admite regiones que cruzan el antimeridiano. Las
+imágenes que lo crucen deben dividirse antes de cargarlas. `fitFeatures()` encuadra
+IDs vigentes. `previousView()` y `nextView()` recorren el historial, de hasta
+100 vistas, agrupado mediante `rememberView()`.

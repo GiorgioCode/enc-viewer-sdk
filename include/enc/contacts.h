@@ -27,6 +27,7 @@ struct Contact {
 struct OwnShip {
     GeoPoint position;
     std::optional<double> heading, courseOverGround, speedOverGround;
+    std::optional<double> rateOfTurn; // Grados/minuto, positivo a estribor; posición en CCRP.
 };
 struct ContactSettings {
     bool visible = true, showNames = true, showPastPositions = true, showTrueOutline = true;

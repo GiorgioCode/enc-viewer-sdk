@@ -1,5 +1,34 @@
 # Registro de cambios
 
+## 0.3.0 — 2026-11-28
+
+### Buque propio y simulador
+
+- Casco a escala por eslora/manga, CCRP y montaje de fuentes GPS/AIS/radar.
+- Compensación de posición y velocidad por brazo y giro; vectores y siluetas futuras opcionales.
+- Norte/proa arriba, seguimiento y movimiento verdadero con reencuadre.
+- Gobierno gráfico con rosa arrastrable, palanca de velocidad, detener y órdenes de giro.
+- Movimiento a escala real: 10 kn corresponden a 51,44 m en 10 s de simulación.
+- Barrido radar independiente de la pausa de navegación, con mejor contraste HiDPI.
+
+### Frontera SDK / sensores y migración
+
+- El SDK recibe ecos WGS84; todos los generadores de costa, ruido, mar y lluvia se trasladan a los ejemplos.
+- `RadarMode::ExternalEchoes` es el modo predeterminado; `Simulation` devuelve `Unsupported`.
+- `advanceRadar()` permite un reloj de barrido independiente de contactos.
+- `featureGeometry()` expone geometría horizontal ENC sin dependencias de simulación.
+- Paquetes y consumidores requieren `find_package(EncSDK 0.3 REQUIRED CONFIG)`.
+- Recompilar consumidores; no se garantiza compatibilidad ABI con 0.2.
+- Dear ImGui 1.93.1 se incluye únicamente en el ejemplo; el SDK no depende de GLFW ni ImGui.
+- Pruebas de geometría, sensores, reloj, movimiento y mandos gráficos; documentación de migración.
+
+### Documentación
+
+- Nuevo índice por tareas, recorrido completo de integración y referencia de contratos revisada contra la implementación.
+- Guías de radar, diagnóstico y glosario; reorganización de buque propio, contactos, presentación y carga progresiva.
+- Diagramas de arquitectura, ciclo de actualización, carga y recursos; esquema de referencias físicas de sensores.
+- Comprobación de enlaces a secciones para detectar referencias rotas al reorganizar las guías.
+
 ## 0.2.0 — en preparación
 
 ### Visualización y lectura

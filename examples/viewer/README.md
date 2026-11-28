@@ -1,12 +1,13 @@
-# Visor de integración
+# Visor de escritorio
 
-Esta aplicación utiliza exclusivamente `<enc/enc.h>` y el target `enc::viewer`.
-Posee ventana, controles, callbacks y reloj; toda la lectura y visualización de
-cartas y superposiciones se resuelve mediante llamadas públicas de la biblioteca.
+El visor permite inspeccionar cartas, atributos, imágenes, radar y contactos.
+Utiliza exclusivamente la API pública y el target `enc::viewer`; la ventana,
+los controles y las fuentes de demostración pertenecen a la aplicación. Es una
+referencia de organización de un consumidor con interfaz de escritorio.
 
 ## Ejecución
 
-Desde `enc-viewer-sdk/`, después de compilar el proyecto principal:
+Desde la raíz del repositorio, después de compilar los ejemplos con el preset `dev`:
 
 ```sh
 ./build/dev/examples/viewer/enc-viewer-demo ./sample-charts --contacts --streaming --radar --demo-tiff
@@ -17,10 +18,13 @@ Desde `enc-viewer-sdk/`, después de compilar el proyecto principal:
 perdido y sin orientación; radar seguido, en adquisición y peligroso; y un
 contacto asociado AIS/radar. El ejemplo suministra también datos del buque propio.
 `--streaming` utiliza carga por región con caché RAM; sin ese indicador, la carga
-es síncrona. Ambos indicadores son independientes. `--night` inicia de noche.
+es síncrona. Ambas opciones son independientes. `--night` selecciona el tema nocturno inicial.
 
-Puede abrir varias imágenes y cambiar la imagen activa mediante **ANT/SIG**.
-**Subir al tope** modifica el orden de las imágenes; radar y contactos siguen encima.
+Se pueden abrir varias imágenes y elegir la activa con **ANT/SIG**.
+**Subir al tope** cambia el orden entre imágenes; radar, contactos y buque propio
+se dibujan después de ellas.
+
+## Controles
 
 | Entrada | Acción |
 | --- | --- |
@@ -60,14 +64,16 @@ Los diálogos admiten rutas UTF-8 y Ctrl+V. Arrastrar carpetas/celdas carga prim
 las cartas; los TIFF se incorporan después. Los controles laterales permiten
 cambiar ganancia/alfa radar y gestionar imágenes sin recordar atajos.
 
-La escala gráfica, el aviso de sobreescala y el contorno de seguridad se calculan
-en la biblioteca. Los símbolos de contactos siguen el subconjunto de presentación
-descrito en [contactos y trazabilidad OMI](../../docs/contactos.md); no representan
-una certificación. La selección ENC y la selección de contactos usan IDs distintos.
+La escala, la sobreescala y el contorno de seguridad se calculan en el SDK según
+la configuración de [presentación](../../docs/visualizacion.md). La selección ENC
+y la de contactos son independientes. La [guía de contactos](../../docs/contactos.md)
+delimita los símbolos y estados implementados; la interfaz no añade conformidad normativa.
 
-## Compilar como proyecto receptor independiente
+<a id="compilar-como-proyecto-receptor-independiente"></a>
 
-Después de instalar ENC SDK, desde cualquier directorio:
+## Compilar con el SDK instalado
+
+Después de instalar el SDK:
 
 ```sh
 cmake -S /ruta/enc-viewer-sdk/examples/viewer -B build-consumer -DCMAKE_PREFIX_PATH=/ruta/al/paquete
@@ -75,24 +81,33 @@ cmake --build build-consumer --parallel
 ./build-consumer/enc-viewer-demo /ruta/enc-viewer-sdk/sample-charts --contacts --streaming --radar --demo-tiff
 ```
 
-Esta compilación utiliza el paquete instalado y las cabeceras públicas. El
-framework GLFW se utiliza únicamente aquí y en el ejemplo mínimo de ventana.
+Esta compilación utiliza el paquete instalado sin cabeceras privadas. Al trasladar
+el ejemplo, conservar su directorio hermano `common`, que contiene los generadores
+compartidos. GLFW es una dependencia de los ejecutables de ejemplo, no del paquete SDK.
 
 ## Recorrido del código
 
-`main.cpp` crea el contexto, calcula el destino físico y ejecuta el bucle.
-`app.cpp` traduce acciones a métodos públicos. `input.cpp` convierte eventos
-GLFW a navegación y selección. `interface.cpp` presenta la información devuelta
-por la biblioteca; `drawing.cpp` dibuja exclusivamente sus controles.
-`contacts_demo.cpp` genera informes sintéticos y los entrega mediante
-`upsertContacts`; no forma parte del motor de seguimiento del anfitrión.
+| Archivo | Responsabilidad |
+| --- | --- |
+| `main.cpp` | Contexto, dimensiones físicas y bucle de ejecución. |
+| `app.cpp` | Estado de aplicación y traducción de acciones a llamadas públicas. |
+| `input.cpp` | Eventos GLFW, navegación y selección. |
+| `interface.cpp`, `drawing.cpp` | Paneles y dibujo de controles. |
+| `contacts_demo.cpp` | Integración del escenario sintético de contactos. |
+| `../common/radar_scenario.cpp` | Generación de retornos de demostración. |
 
-Para una captura automática de pocos cuadros:
+Los generadores no se enlazan al SDK instalable. Para integrar equipos reales,
+sustituirlos por adaptadores que produzcan `Contact` y `RadarEcho` con referencias
+y tiempo coherentes.
+
+## Captura automática
+
+Desde el directorio que contiene el ejecutable:
 
 ```sh
 ./enc-viewer-demo /datos/enc --radar --demo-tiff --smoke-frames 4 --screenshot vista.ppm
 ```
 
-La [integración avanzada](../advanced/README.md) ofrece estas APIs en un consumidor
-más compacto. Ver también [visualización](../../docs/visualizacion.md) y
-[carga progresiva](../../docs/carga-progresiva.md).
+El [ejemplo avanzado](../advanced/README.md) concentra las mismas funciones en un
+consumidor más pequeño. El [simulador](../simulator/README.md) añade mandos de buque
+propio. Los contratos del PPI se detallan en [radar](../../docs/radar.md).

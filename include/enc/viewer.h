@@ -3,6 +3,7 @@
 #pragma once
 #include "catalog.h"
 #include "contacts.h"
+#include "ownship.h"
 #include "portrayal.h"
 #include "symbols.h"
 #include <memory>
@@ -34,6 +35,13 @@ struct FeatureInfo {
     std::optional<GeoPoint> position; // Primer punto de anclaje, cuando el objeto lo contiene.
     std::optional<double> depth;      // Z del primer punto, cuando existe; sondas en metros.
 };
+// Geometría horizontal WGS84 de un objeto: polígonos -> anillos -> vértices.
+// Consulta de datos ENC, independiente de cualquier sensor o fuente de radar.
+struct FeatureGeometry {
+    std::vector<GeoPoint> points;
+    std::vector<std::vector<GeoPoint>> lines;
+    std::vector<std::vector<std::vector<GeoPoint>>> polygons;
+};
 struct SceneInfo {
     std::size_t cellCount = 0, layerCount = 0, featureCount = 0, triangleCount = 0;
     Bounds bounds;
@@ -53,12 +61,16 @@ struct RasterInfo {
     double opacity = .55, scale = 1, offsetLon = 0, offsetLat = 0;
     std::array<GeoPoint, 4> corners{};
 };
+// Simulation se conserva para diagnosticar consumidores antiguos; la generación pertenece al anfitrión.
 enum class RadarMode { Simulation, ExternalEchoes };
+enum class RadarReference { Manual, OwnShip };
 struct RadarSettings {
     bool visible = false, paused = false;
-    RadarMode mode = RadarMode::Simulation;
+    RadarMode mode = RadarMode::ExternalEchoes;
     GeoPoint origin;
     double rangeNm = 3, opacity = .6, gain = 1, rpm = 24;
+    RadarReference reference = RadarReference::Manual;
+    std::string antennaId;
 };
 // Los ecos externos ya están georreferenciados; la adquisición y el transporte pertenecen al anfitrión.
 struct RadarEcho {
@@ -69,6 +81,9 @@ struct RadarInfo {
     RadarSettings settings;
     double seconds = 0, sweepRadians = 0;
     std::size_t echoCount = 0;
+    std::optional<GeoPoint> antennaPosition;
+    bool available = true;
+    std::string indication;
 };
 
 struct ScaleInfo {
@@ -150,6 +165,7 @@ class Viewer {
     std::vector<FeatureInfo> pickAll(ScreenPoint point, double tolerancePixels = 6,
                                      std::size_t limit = 100) const;
     std::optional<FeatureInfo> feature(FeatureId id) const;
+    std::optional<FeatureGeometry> featureGeometry(FeatureId id) const;
     Status select(std::optional<FeatureId> id);
     std::optional<FeatureInfo> selected() const;
 
@@ -173,8 +189,9 @@ class Viewer {
     Status changeRadarRange(int direction);
     Status setRadarEchoes(const std::vector<RadarEcho>& echoes);
     RadarInfo radarInfo() const;
-    // Sólo el anfitrión avanza la simulación; render() no modifica el reloj.
+    // Sólo el anfitrión avanza los relojes; render() no modifica el reloj.
     Status advance(double seconds);
+    Status advanceRadar(double seconds); // Reloj de barrido independiente de contactos y buque.
 
     // Contactos independientes de las celdas, con IDs estables suministrados por el anfitrión.
     Status configureContacts(const ContactSettings& settings);
@@ -190,6 +207,12 @@ class Viewer {
     std::vector<ContactInfo> pickContacts(ScreenPoint point, double tolerancePixels = 16) const;
     Status setOwnShip(std::optional<OwnShip> ship);
     std::optional<OwnShip> ownShip() const;
+    Status configureOwnShip(const OwnShipSettings& settings);
+    Status setOwnShipReport(const OwnShipReport& report);
+    OwnShipInfo ownShipInfo() const;
+    Status configureNavigation(const NavigationSettings& settings);
+    NavigationInfo navigationInfo() const;
+    void resumeNavigation();
     double contactTime() const;
     Status advanceContacts(double seconds); // Reloj completo; advance() también lo avanza una vez.
     ContactLayerInfo contactLayerInfo() const;

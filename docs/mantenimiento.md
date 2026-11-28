@@ -1,55 +1,75 @@
 # Mantenimiento y distribución
 
-El proyecto se distribuye como biblioteca estática C++17. Los ejemplos son
-consumidores de su API pública; las pruebas verifican integración por fuentes y
-por paquete instalado. [CONTRIBUTING.md](../CONTRIBUTING.md) describe el entorno.
+Esta guía describe la configuración de desarrollo, la política de versiones y
+la preparación de paquetes. Para consumir una distribución, usar la
+[guía de integración](integracion.md) o la [guía instalada](paquete-instalado.md).
 
 ## Opciones y perfiles
 
-| Opción | Predeterminado | Efecto |
+| Opción CMake | Inicial | Efecto |
 | --- | --- | --- |
-| `ENC_BUILD_EXAMPLES` | `OFF` | Ejemplos de escritorio; requiere GLFW. |
-| `ENC_BUILD_TOOLS` | `OFF` | Indexador sin ventana `enc-index`. |
-| `ENC_BUILD_TESTS` | `OFF` | Pruebas de CPU, integración y verificaciones disponibles. |
-| `ENC_BUILD_RENDER_TESTS` | `ON` | Añade EGL a las pruebas si `ENC_BUILD_TESTS=ON`. |
+| `ENC_BUILD_EXAMPLES` | `OFF` | Compila aplicaciones GLFW, incluido el simulador con ImGui. |
+| `ENC_BUILD_TOOLS` | `OFF` | Compila el indexador de línea de comandos `enc-index`. |
+| `ENC_BUILD_TESTS` | `OFF` | Habilita pruebas de datos, algoritmos e integración. |
+| `ENC_BUILD_RENDER_TESTS` | `ON` | Añade pruebas EGL cuando `ENC_BUILD_TESTS` está activo. |
 
-Los perfiles CMake ≥ 3.21 son `library` (sólo biblioteca Release), `dev` (Debug
-completo), `ci` (Release completo) y `cpu` (pruebas sin GLFW ni EGL). La compilación
-manual admite CMake ≥ 3.16. Los perfiles usan Makefiles en directorios separados
-bajo `build/`; las preferencias personales van en `CMakeUserPresets.json`, ignorado por Git.
+La configuración predeterminada construye sólo la biblioteca, también al incluirla
+con `add_subdirectory`. Las dependencias se resuelven desde el sistema; CMake no
+las descarga.
 
-## Verificación de cambios
+| Preset | Configuración | Uso |
+| --- | --- | --- |
+| `library` | Release, sin ejemplos ni pruebas | Instalación y paquete binario. |
+| `dev` | Debug, ejemplos, herramientas y pruebas EGL | Desarrollo con dependencias completas. |
+| `ci` | Release con las funciones de `dev` | Validación automatizada Linux. |
+| `cpu` | Release, herramientas y pruebas sin GLFW/EGL | Verificación sin sesión gráfica ni pruebas de renderizado. |
+
+Los presets requieren CMake ≥ 3.21 y usan directorios separados bajo `build/`.
+Con CMake 3.16–3.20, configurar las opciones directamente con `cmake -S . -B ...`.
+Las preferencias locales se pueden guardar en `CMakeUserPresets.json`, ignorado por Git.
+En macOS, el preset de desarrollo se configura con `-DENC_BUILD_RENDER_TESTS=OFF`.
+
+## Validación de cambios
 
 ```sh
 cmake --preset dev
 cmake --build --preset dev
 ctest --preset dev
-python3 tools/format_cpp.py --check
 python3 tools/check_repository.py
+python3 tools/format_cpp.py --check --executable clang-format-18
 ```
 
-La [matriz CI](../.github/workflows/ci.yml) ejecuta GCC y Clang sobre Ubuntu,
-pruebas EGL con Mesa, el ejemplo GLFW sobre Xvfb y empaquetado. Un trabajo separado
-compila sólo la biblioteca. Su ejecución remota depende de que el workflow esté
-publicado y habilitado en GitHub; los comandos anteriores permiten verificar localmente.
+Elegir la verificación según el área modificada y completar la matriz pertinente
+antes de distribuir. La [guía de validación](validacion.md) enumera contratos,
+pruebas gráficas y consumidores independientes. Los cambios de documentación
+requieren revisar enlaces, fragmentos y diagramas; una modificación de formato
+no exige por sí sola repetir todas las pruebas del motor.
 
-Las dependencias nativas se resuelven desde el sistema, sin descargarlas durante
-CMake. Al actualizar GDAL, Mesa o un compilador, ejecutar las pruebas y comprobar
-los contextos del anfitrión. Dependabot propone actualizaciones de GitHub Actions;
-no modifica bibliotecas del sistema. El formato utiliza clang-format 18.
+La [CI](../.github/workflows/ci.yml) contiene trabajos GCC/Clang con Mesa, ejemplos
+GLFW sobre Xvfb, recorrido de interfaz del simulador y empaquetado. Otro trabajo
+compila únicamente la biblioteca. El workflow define la comprobación; sus resultados
+por commit son la evidencia de ejecución.
+
+<a id="version-y-compatibilidad"></a>
 
 ## Versión y compatibilidad
 
-`project(... VERSION ...)` en [CMakeLists.txt](../CMakeLists.txt) es la única fuente
-de versión. CMake genera `<enc/version.h>` y `enc::version()` usa esa definición.
-Actualizar el [registro de cambios](../CHANGELOG.md) al cambiar de versión.
+`project(... VERSION ...)` en [CMakeLists.txt](../CMakeLists.txt) es la fuente única
+de versión. De ella proceden `<enc/version.h>`, `enc::version()` y los paquetes.
+Mantener sincronizados el [registro de cambios](../CHANGELOG.md), las instrucciones
+de consumo y la guía de migración cuando cambie un contrato.
 
-Durante la serie `0.x`, `find_package(EncSDK 0.2 REQUIRED CONFIG)` acepta versiones
-de la misma serie menor, por ejemplo `0.2.1`, pero no `0.3.0`. Esto describe la
-selección del paquete; no promete ABI estable entre compiladores, dependencias o
-versiones. Recompilar el anfitrión con una configuración compatible.
+El paquete usa `SameMinorVersion`: `find_package(EncSDK 0.3 REQUIRED CONFIG)`
+acepta versiones compatibles de la misma serie menor, por ejemplo 0.3.1, y rechaza
+0.4.0. Esta selección CMake no garantiza ABI entre compiladores, bibliotecas estándar,
+dependencias o versiones. Distribuir binarios con sistema, arquitectura, toolchain
+y configuración identificados; recompilar los consumidores cuando corresponda.
 
-## Crear paquetes para revisión
+La API 0.x puede evolucionar entre versiones menores. Los cambios incompatibles
+deben describir el comportamiento anterior, el nuevo y la acción que necesita el
+consumidor. La [migración a 0.3](version-0.3.md) sirve como referencia.
+
+## Empaquetado
 
 Desde la raíz del repositorio:
 
@@ -60,32 +80,43 @@ cpack --config build/library/CPackConfig.cmake -B build/library/dist
 cpack --config build/library/CPackSourceConfig.cmake -B build/library/dist
 ```
 
-CPack genera archivos `.tar.gz` y sus sumas SHA-256 para comprobar integridad.
+CPack produce `.tar.gz` y archivos `.sha256` en `build/library/dist`:
 
-El paquete binario contiene la biblioteca, cabeceras, configuración CMake y avisos
-MIT/terceros y la licencia del atlas de texto; no incluye dependencias del sistema ni cartas de prueba. La
-[guía instalada](paquete-instalado.md) explica su consumo. Debe identificarse el
-sistema, arquitectura y toolchain con que se construyó antes de compartirlo.
+| Distribución | Contenido | Exclusiones |
+| --- | --- | --- |
+| Binaria | Biblioteca estática, API pública, configuración CMake, guía de consumo y avisos. | Cartas de prueba, ejemplos, ImGui y dependencias nativas. |
+| Fuentes | Código, pruebas, ejemplos, documentos, diagramas, recursos y cartas con sus avisos. | Historial Git y directorios locales de compilación/instalación. |
 
-El archivo de fuentes contiene código, ejemplos, pruebas, documentos, recursos y
-cartas de ejemplo con sus avisos. Excluye `.git`, compilaciones e instalaciones
-locales. Probar una extracción limpia antes de adjuntarlo a una versión.
+El binario no es una distribución autónoma: el consumidor debe disponer de GDAL,
+OpenGL/GLU y un entorno compatible. El mapa mundial y el atlas de texto sí quedan
+incorporados al SDK.
 
-Para preparar una publicación: ejecutar la validación completa, revisar los avisos
-de los datos, confirmar la versión y su registro de cambios y verificar ambos
-paquetes. Etiquetas y publicaciones se realizan explícitamente por los mantenedores;
-el workflow no publica versiones automáticamente.
+Antes de publicar un paquete:
 
-## Recursos incorporados
+1. Validar versión, cambios y licencias de recursos/componentes.
+2. Ejecutar las comprobaciones del entorno que se declara soportado.
+3. Instalar el SDK y compilar un consumidor desde otro directorio, usando sólo el prefijo.
+4. Extraer el paquete de fuentes en un directorio limpio y compilarlo.
+5. Comprobar contenidos y sumas SHA-256 de los archivos finales.
 
-El mundo y el atlas se convierten en cabeceras privadas durante CMake. La
-aplicación no requiere rutas al checkout para utilizarlos. Para modificar el
-repertorio de texto, ver [`generate_text_atlas.py`](../tools/generate_text_atlas.py)
-y la [procedencia de recursos](../assets/README.md). Regenerar el atlas requiere
-Pillow con soporte FreeType y la fuente original; esas dependencias no pertenecen a la biblioteca en
-ejecución. Conservar siempre [`FONT-LICENSE.txt`](../assets/FONT-LICENSE.txt).
+La CI conserva artefactos de validación, pero no crea automáticamente etiquetas ni
+publicaciones. El mantenedor debe asociar el paquete con el commit y el entorno
+con los que se produjo.
 
-Los cambios a mosaico, presentación o contactos deben acompañarse de contratos
-actualizados y verificaciones CPU/gráficas pertinentes. La trazabilidad normativa
-de [contactos](contactos.md) describe el subconjunto implementado; no ampliarla
-sólo por semejanza de una captura.
+## Recursos y documentación
+
+El mapa y el atlas se convierten en cabeceras privadas durante la configuración.
+La aplicación no necesita rutas al repositorio. La [procedencia de recursos](../assets/README.md)
+explica cómo regenerarlos; la generación del atlas usa Pillow/FreeType y la fuente
+original, sin añadir esas dependencias a la ejecución. Conservar siempre la licencia
+del atlas.
+
+Editar los diagramas PlantUML y regenerar sus SVG; el esquema de instalación del
+buque se mantiene como SVG editable. Consultar [arquitectura](arquitectura.md#diagramas-editables).
+Las fuentes de `examples/third_party` conservan formato y avisos originales y se
+excluyen del formateador del proyecto.
+
+Al modificar contratos, actualizar su guía y las verificaciones correspondientes.
+La tabla de trazabilidad de [contactos](contactos.md#presentacion-y-trazabilidad)
+debe reflejar comportamiento comprobado; la semejanza de una captura no demuestra
+conformidad normativa.

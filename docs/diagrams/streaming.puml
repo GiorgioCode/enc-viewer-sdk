@@ -1,42 +1,41 @@
-' streaming.puml — Carga progresiva por región, revisiones y caché de celdas en RAM.
-' El trabajador prepara datos CPU y poll confirma únicamente la revisión vigente desde el anfitrión.
+' streaming.puml — Lectura por revisión sin acceso concurrente al visor.
 @startuml
-title ENC SDK — carga progresiva y confirmación
+title Carga progresiva · trabajador CPU y aplicación de resultados
 skinparam shadowing false
-actor "Anfitrión / hilo gráfico" as host
-participant "ChartStreamer" as stream
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontColor #243B53
+skinparam ArrowColor #486581
+skinparam NoteBackgroundColor #FFF8E8
+actor "Aplicación / hilo del visor" as app
+participant ChartStreamer as stream
 participant "Trabajador CPU" as worker
-database "Caché LRU RAM" as cache
-participant "GDAL / geometría" as gdal
-participant "Viewer" as viewer
-host -> stream : requestView(región, escala)
-stream -> stream : consultar catálogo / crear revisión
-stream -> worker : iniciar última solicitud
-loop cada celda de la revisión
-  worker -> worker : comprobar cancelación/revisión
-  worker -> cache : buscar ruta + firma base/updates
-  alt entrada vigente
+database "Caché LRU" as cache
+participant "GDAL" as gdal
+participant Viewer
+app -> stream : requestView(región, escala)
+stream -> stream : seleccionar rutas y crear revisión
+stream -> worker : entregar última solicitud
+loop cada celda, mientras la revisión siga vigente
+  worker -> cache : consultar ruta y firma de archivos
+  alt entrada reutilizable
     cache --> worker : celda decodificada
-  else no reutilizable
-    worker -> gdal : leer y teselar en CPU
-    gdal --> worker : celda + diagnósticos
-    worker -> cache : guardar si cabe / expulsar LRU
+  else lectura necesaria
+    worker -> gdal : leer y preparar geometría
+    gdal --> worker : datos CPU y diagnósticos
+    worker -> cache : almacenar si cabe; expulsar LRU
   end
-  worker -> worker : preparar colección candidata
 end
 worker --> stream : resultado de la revisión
-host -> stream : poll(viewer), sin esperar
-alt vigente y correcto
-  stream -> viewer : confirmar ENC / invalidar FeatureId
-  viewer -> viewer : conservar cámara, TIFF y contactos
-  stream --> host : true
-else trabajo obsoleto, cancelado o fallido
-  stream -> stream : descartar / conservar diagnóstico
-  stream --> host : false; escena visible conservada
+app -> stream : poll(viewer)
+alt resultado vigente y aceptado
+  stream -> Viewer : sustituir ENC; conservar cámara y otras capas
+  Viewer -> Viewer : invalidar IDs y selección ENC
+  stream --> app : true
+else pendiente, obsoleto, cancelado o fallido
+  stream --> app : false; consultar info()
 end
-host -> viewer : advance(dt) / render(destino)
-note over cache
-  Presupuesto estimado de entradas, no del proceso.
-  Sin caché persistente en disco.
+note over worker, Viewer
+  El trabajador no accede a Viewer ni a OpenGL.
+  poll no espera la lectura, pero aplicar la escena tiene un coste.
 end note
 @enduml

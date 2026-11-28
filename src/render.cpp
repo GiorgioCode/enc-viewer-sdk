@@ -5,18 +5,21 @@
 #include "detail/contact_renderer.h"
 #include "detail/display_theme.h"
 #include "detail/gdal_support.h"
+#include "detail/opengl.h"
 #include "detail/overlay_renderer.h"
 #include "detail/render_primitives.h"
 #include "detail/symbol_catalogue.h"
 #include "viewer_impl.h"
-#include <GL/gl.h>
-#include <GL/glext.h>
 #include <algorithm>
 #include <cstdio>
 
 namespace enc {
 namespace detail {
 Status graphicsAvailable() {
+#ifdef __APPLE__
+    if (!CGLGetCurrentContext())
+        return {ErrorCode::Graphics, "Se requiere un contexto OpenGL vigente.", {}};
+#endif
     const auto* version = glGetString(GL_VERSION);
     if (!version)
         return {ErrorCode::Graphics, "Se requiere un contexto OpenGL vigente.", {}};
@@ -24,6 +27,11 @@ Status graphicsAvailable() {
     std::sscanf(reinterpret_cast<const char*>(version), "%d.%d", &major, &minor);
     if (major < 2 || (major == 2 && minor < 1))
         return {ErrorCode::Graphics, "Se requiere OpenGL de escritorio >=2.1.", {}};
+#ifdef __APPLE__
+    // macOS sólo ofrece las primitivas de compatibilidad en el perfil 2.1.
+    if (major >= 3)
+        return {ErrorCode::Graphics, "En macOS se requiere un contexto OpenGL 2.1.", {}};
+#else
     if (major >= 3) {
         GLint flags = 0;
         glGetIntegerv(GL_CONTEXT_FLAGS, &flags);
@@ -53,15 +61,18 @@ Status graphicsAvailable() {
                     "El renderizador necesita perfil OpenGL de compatibilidad.",
                     {}};
     }
+#endif
     return {};
 }
 } // namespace detail
 namespace {
 // El estado de atributos no incluye matrices, programa ni samplers: se conservan explícitamente.
 class GraphicsGuard {
-    GLint mode_ = GL_MODELVIEW, program_ = 0, active_ = GL_TEXTURE0, sampler_ = 0,
-          unpackBuffer_ = 0;
+    GLint mode_ = GL_MODELVIEW, program_ = 0, active_ = GL_TEXTURE0, unpackBuffer_ = 0;
+#ifndef __APPLE__
+    GLint sampler_ = 0;
     bool samplers_ = false;
+#endif
 
   public:
     GraphicsGuard() {
@@ -69,10 +80,12 @@ class GraphicsGuard {
         glGetIntegerv(GL_MATRIX_MODE, &mode_);
         glGetIntegerv(GL_CURRENT_PROGRAM, &program_);
         glGetIntegerv(GL_ACTIVE_TEXTURE, &active_);
+#ifndef __APPLE__
         int major = 0, minor = 0;
         std::sscanf(reinterpret_cast<const char*>(glGetString(GL_VERSION)), "%d.%d", &major,
                     &minor);
         samplers_ = major > 3 || (major == 3 && minor >= 3);
+#endif
         glPushAttrib(GL_ALL_ATTRIB_BITS);
         glPushClientAttrib(GL_CLIENT_ALL_ATTRIB_BITS);
         glUseProgram(0);
@@ -90,10 +103,12 @@ class GraphicsGuard {
             glDisable(GL_TEXTURE_GEN_Q);
         }
         glActiveTexture(GL_TEXTURE0);
+#ifndef __APPLE__
         if (samplers_) {
             glGetIntegeri_v(GL_SAMPLER_BINDING, 0, &sampler_);
             glBindSampler(0, 0);
         }
+#endif
         glMatrixMode(GL_TEXTURE);
         glPushMatrix();
         glLoadIdentity();
@@ -128,8 +143,10 @@ class GraphicsGuard {
         glPopMatrix();
         glMatrixMode(GL_MODELVIEW);
         glPopMatrix();
+#ifndef __APPLE__
         if (samplers_)
             glBindSampler(0, static_cast<GLuint>(sampler_));
+#endif
         glPopClientAttrib();
         glPopAttrib();
         glBindBuffer(GL_PIXEL_UNPACK_BUFFER, static_cast<GLuint>(unpackBuffer_));
@@ -179,6 +196,7 @@ Status Viewer::render(const RenderTarget& target) {
     glEnable(GL_SCISSOR_TEST);
     glScissor(target.x, target.y, target.width, target.height);
     detail::drawContacts(s);
+    detail::drawOwnShip(s);
     return {};
 }
 Status Viewer::renderSymbolCatalogue(const RenderTarget& target) {

@@ -122,6 +122,7 @@ int main(int argc, char** argv) {
             app.viewer.resize(app.mapWidth(), app.mapHeight());
             app.updateStreaming();
             app.updateDemoContacts();
+            app.report(app.radarScenario.update(app.viewer));
             const double sx = static_cast<double>(app.frameWidth) / app.width,
                          sy = static_cast<double>(app.frameHeight) / app.height;
             const enc::RenderTarget target{0, static_cast<int>(demo::footer * sy),

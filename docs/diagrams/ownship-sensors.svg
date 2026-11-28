@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="590" viewBox="0 0 960 590" role="img" aria-labelledby="title description">
+  <title id="title">Instalación del buque y referencias de sensores</title>
+  <desc id="description">Las coordenadas se miden desde popa y crujía. El CCRP está a 20 metros de popa; GPS1 a 15 metros y 3 metros a babor; RADAR1 a 30 metros sobre crujía. El brazo de GPS1 respecto del CCRP es menos 5 metros longitudinal y menos 3 metros transversal. El SDK resuelve los informes al CCRP.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 10 5 0 10Z" fill="#486581"/></marker>
+  </defs>
+  <rect width="960" height="590" rx="12" fill="#fff"/>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#243b53">
+    <text x="32" y="38" font-size="22" font-weight="bold">Instalación física → solución común de navegación</text>
+    <text x="32" y="65" font-size="14" fill="#526777">Ejemplo: eslora 150 m · manga 24 m · esquema sin escala</text>
+    <rect x="24" y="86" width="442" height="414" rx="10" fill="#f2f6fa" stroke="#d5e0e8"/>
+    <path d="M210 126 171 180 171 449 Q210 471 249 449 L249 180Z" fill="#e5eef7" stroke="#486581" stroke-width="2"/>
+    <path d="M210 456V105" stroke="#486581" stroke-dasharray="5 5" marker-end="url(#arrow)"/>
+    <path d="M150 456H310" stroke="#486581" marker-end="url(#arrow)"/>
+    <text x="225" y="114" font-size="13">Proa / +forward</text>
+    <text x="273" y="477" font-size="13">+starboard</text>
+    <text x="47" y="478" font-size="13">Popa · origen (0, 0)</text>
+    <circle cx="210" cy="456" r="3" fill="#486581"/>
+    <circle cx="210" cy="369" r="6" fill="#2a9d8f"/>
+    <path d="M217 369H295L308 347" fill="none" stroke="#2a9d8f"/>
+    <text x="306" y="325" font-size="14" font-weight="bold">RADAR1</text>
+    <text x="306" y="345" font-size="14">(30, 0) m</text>
+    <circle cx="210" cy="398" r="8" fill="#fff" stroke="#2458a6" stroke-width="2"/>
+    <circle cx="210" cy="398" r="3" fill="#2458a6"/>
+    <path d="M219 398H301" stroke="#2458a6"/>
+    <text x="306" y="397" font-size="14" font-weight="bold">CCRP (20, 0) m</text>
+    <circle cx="193" cy="413" r="6" fill="#ce7a20"/>
+    <path d="M186 413H65V390" fill="none" stroke="#ce7a20"/>
+    <text x="45" y="364" font-size="14" font-weight="bold">GPS1</text>
+    <text x="45" y="384" font-size="14">(15, −3) m</text>
+    <text x="39" y="151" font-size="13" fill="#526777">Babor (−)</text>
+    <text x="321" y="151" font-size="13" fill="#526777">Estribor (+)</text>
+    <rect x="491" y="86" width="445" height="113" rx="10" fill="#fff8ee" stroke="#ead4b5"/>
+    <text x="511" y="115" font-size="16" font-weight="bold">1. Coordenadas de instalación</text>
+    <text x="511" y="141" font-size="15">GPS1 − CCRP = (15 − 20, −3 − 0)</text>
+    <text x="511" y="168" font-size="15" fill="#91510c">Brazo: 5 m a popa y 3 m a babor</text>
+    <rect x="491" y="215" width="445" height="126" rx="10" fill="#eef5fd" stroke="#c7daef"/>
+    <text x="511" y="244" font-size="16" font-weight="bold">2. Informe de la fuente</text>
+    <text x="511" y="271" font-size="15">Posición WGS84 y referencia explícita</text>
+    <text x="511" y="296" font-size="15">HDG orienta el brazo · ROT corrige velocidad</text>
+    <text x="511" y="321" font-size="14" fill="#526777">COG no sustituye HDG para compensar.</text>
+    <rect x="491" y="357" width="445" height="143" rx="10" fill="#eef8f3" stroke="#c3dfd0"/>
+    <text x="511" y="386" font-size="16" font-weight="bold">3. Solución del SDK</text>
+    <text x="511" y="413" font-size="15">Posición y velocidad resueltas en CCRP</text>
+    <text x="511" y="439" font-size="15">Carta, vectores y medidas relativas coherentes</text>
+    <text x="511" y="469" font-size="14" fill="#526777">Los ecos radar llegan ya en WGS84.</text>
+    <text x="32" y="535" font-size="15" font-weight="bold">Una ubicación instalada no es un brazo relativo.</text>
+    <text x="32" y="561" font-size="14" fill="#526777">Medir todos los puntos desde el mismo origen; declarar si cada magnitud recibida pertenece al sensor o al CCRP.</text>
+  </g>
+</svg>

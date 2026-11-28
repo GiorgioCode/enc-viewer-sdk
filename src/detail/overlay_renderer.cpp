@@ -4,8 +4,8 @@
 
 #include "overlay_renderer.h"
 #include "camera.h"
+#include "opengl.h"
 #include "render_primitives.h"
-#include <GL/gl.h>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -80,129 +80,112 @@ void radarColour(const SceneState& app, double r, double g, double b, double alp
 
 // Compone disco, barrido, anillos, ecos persistentes y blancos en coordenadas del radar.
 void drawRadar(const SceneState& app) {
-    const auto& radar = app.radar;
-    if (!radar.visible || !radar.initialized || radar.opacity <= 0)
+    const auto& r = app.radar;
+    if (!r.visible || !r.initialized || !r.available || r.opacity <= 0)
         return;
-    const auto centre = toScreen(app, {radar.origin.lon, radar.origin.lat});
-    const double rx = radar.rangeNm / (60 * radar.cosine()) * lonScale(app) * app.zoom,
-                 ry = radar.rangeNm / 60 * app.zoom *
-                      (app.projection == Projection::Mercator ? 1 / radar.cosine() : 1);
-    if (rx < 3 || ry < 3)
+    const auto reference = r.followOwnShip ? r.measurementOrigin : r.origin;
+    const GeoPoint center{reference.lon, reference.lat}, antenna{r.origin.lon, r.origin.lat};
+    const auto point = [&](GeoPoint p) { return toScreen(app, {p.lon, p.lat}); };
+    const auto vertex = [&](GeoPoint p) {
+        const auto q = point(p);
+        glVertex2d(q.x, q.y);
+    };
+    const auto radial = [&](GeoPoint p, double a, double distance) {
+        return destination(p, a * 180 / kPi, distance);
+    };
+    const auto visible = [&](overlays::GeoPoint p) {
+        const auto local = r.local(p);
+        const double n = (p.lat - reference.lat) * 60, e = wrapLongitude(p.lon - reference.lon) *
+                                                           60 * std::cos(reference.lat * kPi / 180);
+        return std::hypot(e, n) <= r.rangeNm && std::hypot(local.east, local.north) <= r.rangeNm;
+    };
+    const auto c = point(center), edge = point(destination(center, 0, r.rangeNm));
+    if (std::hypot(edge.x - c.x, edge.y - c.y) < 3)
         return;
-    const auto [sx, sy] = framebufferScale(app);
-    (void)sy;
-    glPushMatrix();
-    glTranslated(centre.x, centre.y, 0);
-    glRotated(app.rotation, 0, 0, 1);
-    glScaled(rx, ry, 1);
-    radarColour(app, 0, .025, .012, radar.opacity * .75);
+    radarColour(app, 0, .025, .012, r.opacity * .6);
     glBegin(GL_TRIANGLE_FAN);
-    glVertex2d(0, 0);
-    for (int i = 0; i <= 180; ++i) {
-        const double a = i * 2 * kPi / 180;
-        glVertex2d(std::sin(a), -std::cos(a));
-    }
+    vertex(center);
+    for (int i = 0; i <= 180; ++i)
+        vertex(radial(center, i * 2 * kPi / 180, r.rangeNm));
     glEnd();
-    // El sector queda detrás de los retornos para conservar legibles los ecos persistentes.
-    const double sweep = radar.sweep();
-    glBegin(GL_TRIANGLES);
-    for (int i = 0; i < 40; ++i) {
-        const double a = sweep - (40 - i) * .012, b = a + .012;
-        radarColour(app, .05, .95, .25, radar.opacity * .16 * i / 40);
-        glVertex2d(0, 0);
-        glVertex2d(std::sin(a), -std::cos(a));
-        glVertex2d(std::sin(b), -std::cos(b));
+    // Conserva el sector de fósforo detrás de los ecos, trasladado a la antena física.
+    const auto offset = r.local(reference);
+    if (std::hypot(offset.east, offset.north) < r.rangeNm) {
+        const auto rayRange = [&](double angle) {
+            const double along = offset.east * std::sin(angle) + offset.north * std::cos(angle);
+            return std::min(r.rangeNm,
+                            along + std::sqrt(std::max(0., along * along + r.rangeNm * r.rangeNm -
+                                                               offset.east * offset.east -
+                                                               offset.north * offset.north)));
+        };
+        glBegin(GL_TRIANGLES);
+        for (int i = 0; i < 40; ++i) {
+            const double a = r.sweep() - (40 - i) * .012, b = a + .012;
+            radarColour(app, .05, .95, .25, r.opacity * .48 * i / 40);
+            vertex(antenna);
+            vertex(radial(antenna, a, rayRange(a)));
+            vertex(radial(antenna, b, rayRange(b)));
+        }
+        glEnd();
     }
-    glEnd();
-    radarColour(app, .15, .8, .35, radar.opacity * .42);
+    radarColour(app, .15, .8, .35, r.opacity * .42);
     glLineWidth(1);
     for (int ring = 1; ring <= 4; ++ring) {
-        const double r = ring * .25;
         glBegin(GL_LINE_LOOP);
-        for (int i = 0; i < 180; ++i) {
-            const double a = i * 2 * kPi / 180;
-            glVertex2d(r * std::sin(a), -r * std::cos(a));
-        }
+        for (int i = 0; i < 180; ++i)
+            vertex(radial(center, i * 2 * kPi / 180, r.rangeNm * ring / 4));
         glEnd();
     }
     glBegin(GL_LINES);
     for (int degree = 0; degree < 360; degree += 10) {
-        const double angle = degree * kPi / 180, inner = degree % 30 == 0 ? .94 : .975;
-        glVertex2d(inner * std::sin(angle), -inner * std::cos(angle));
-        glVertex2d(std::sin(angle), -std::cos(angle));
+        vertex(destination(center, degree, r.rangeNm * (degree % 30 == 0 ? .94 : .975)));
+        vertex(destination(center, degree, r.rangeNm));
     }
-    glVertex2d(-.04, 0);
-    glVertex2d(.04, 0);
-    glVertex2d(0, -.04);
-    glVertex2d(0, .04);
     glEnd();
+    // Los ecos guardan WGS84: cambiar la antena no desplaza la costa.
+    const auto [sx, sy] = framebufferScale(app);
+    (void)sy;
     glEnable(GL_POINT_SMOOTH);
-    // Dos tamaños de punto separan el halo tenue del núcleo brillante de cada eco costero.
     for (int pass = 0; pass < 2; ++pass) {
         glPointSize(static_cast<float>((pass ? 2.4 : 5.5) * sx));
         glBegin(GL_POINTS);
-        for (const auto& echo : radar.coast) {
-            const double brightness =
-                std::clamp((radar.external ? 1.0 : radar.persistence(echo.point)) * echo.intensity *
-                               radar.gain,
-                           0.0, 1.0);
-            radarColour(app, .08, 1, .22, radar.opacity * brightness * (pass ? .9 : .18));
-            glVertex2d(echo.point.east / radar.rangeNm, -echo.point.north / radar.rangeNm);
+        for (const auto& echo : r.coast) {
+            if (!visible(echo.position))
+                continue;
+            const double brightness = std::clamp(echo.intensity * r.gain, 0., 1.);
+            radarColour(app, .08, 1, .22, r.opacity * brightness * (pass ? .9 : .18));
+            vertex({echo.position.lon, echo.position.lat});
         }
         glEnd();
     }
-    glPointSize(static_cast<float>(1.6 * sx));
-    glBegin(GL_POINTS);
-    // Distribución determinista de ruido: añade clutter sin introducir azar en las pruebas.
-    for (int i = 0; !radar.external && i < 650; ++i) {
-        const double angle = i * 2.3999632297,
-                     r = std::sqrt(std::fmod(i * .61803398875 + .17, 1.0));
-        const overlays::LocalPoint p{r * std::sin(angle) * radar.rangeNm,
-                                     r * std::cos(angle) * radar.rangeNm};
-        const double noise = .15 + .1 * std::sin(i * 7.0 + std::floor(radar.seconds * 2));
-        radarColour(app, .1, .85, .25,
-                    radar.opacity * radar.gain * noise * radar.persistence(p) * (.9 - r * .65));
-        glVertex2d(p.east / radar.rangeNm, -p.north / radar.rangeNm);
-    }
-    glEnd();
-    glPointSize(static_cast<float>(7 * sx));
-    glBegin(GL_POINTS);
-    // Consulta posiciones pasadas del mismo movimiento para dibujar estelas breves.
-    for (std::size_t i = 0; !radar.external && i < radar.targets.size(); ++i)
-        for (int trail = 4; trail >= 0; --trail) {
-            const auto p = radar.targetAt(i, std::max(0.0, radar.seconds - trail * .8));
-            if (std::hypot(p.east, p.north) > radar.rangeNm)
-                continue;
-            radarColour(app, .45, 1, .3,
-                        radar.opacity * radar.persistence(p) * radar.gain * (trail ? .16 : .95));
-            glVertex2d(p.east / radar.rangeNm, -p.north / radar.rangeNm);
-        }
-    glEnd();
     glDisable(GL_POINT_SMOOTH);
-    glLineWidth(1.5f);
-    radarColour(app, .3, 1, .4, radar.opacity * .95);
-    glBegin(GL_LINES);
-    glVertex2d(0, 0);
-    glVertex2d(std::sin(sweep), -std::cos(sweep));
-    glEnd();
-    glPopMatrix();
-    // Las leyendas conservan texto horizontal, pero su posición sigue el norte geográfico del PPI.
-    const double angle = app.rotation * kPi / 180, c = std::cos(angle), sn = std::sin(angle);
-    drawText(centre.x + (ry + 12) * sn - 3, centre.y - (ry + 12) * c, "N", 0x2A9A59);
-    for (int ring = 1; ring <= 4; ++ring) {
-        std::ostringstream text;
-        text << std::fixed << std::setprecision(2) << radar.rangeNm * ring / 4 << " NM";
-        drawText(centre.x + ry * ring / 4 * sn + 6 * c, centre.y - ry * ring / 4 * c + 6 * sn + 4,
-                 text.str(), 0x279456);
+    // Aguja de alto contraste, con halo oscuro y ancho corregido para HiDPI.
+    for (int pass = 0; pass < 2; ++pass) {
+        if (pass == 0)
+            glColor4d(0, 0, 0, .55);
+        else
+            radarColour(app, .45, 1, .55, std::clamp(r.opacity * 2.2, .45, .98));
+        glLineWidth(static_cast<float>((pass ? 2.0 : 4.0) * sx));
+        glBegin(GL_LINES);
+        GeoPoint previous = antenna;
+        for (int i = 1; i <= 128; ++i) {
+            const auto p = radial(antenna, r.sweep(), r.rangeNm * i / 128);
+            if (visible({p.lon, p.lat})) {
+                vertex(previous);
+                vertex(p);
+            }
+            previous = p;
+        }
+        glEnd();
     }
-    drawText(14, kToolbarHeight + 14,
-             radar.external                  ? "RADAR PPI / EXTERNAL ECHOES"
-             : radar.paused                  ? "RADAR PPI / SIMULATED / PAUSED"
-             : std::abs(app.rotation) > 1e-8 ? "RADAR PPI / SIMULATED / GEOREFERENCED"
-                                             : "RADAR PPI / SIMULATED / NORTH UP",
-             0x25874C);
-    if (radar.placingOrigin)
-        drawText(14, kToolbarHeight + 29, "CLICK THE CHART TO SET RADAR ORIGIN", 0xC56F29);
+    drawText(edge.x + 5, edge.y - 12, "N", 0x2A9A59);
+    for (int ring = 1; ring <= 4; ++ring) {
+        const auto q = point(destination(center, 0, r.rangeNm * ring / 4));
+        std::ostringstream label;
+        label << std::fixed << std::setprecision(2) << r.rangeNm * ring / 4 << " NM";
+        drawText(q.x + 6, q.y + 4, label.str(), 0x279456);
+    }
+    drawText(14, 38, r.followOwnShip ? "RADAR / CCRP" : "RADAR / MANUAL", 0x25874C);
 }
 
 } // namespace

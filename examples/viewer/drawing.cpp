@@ -1,7 +1,12 @@
 // drawing.cpp — Primitivas de la interfaz del ejemplo, ajenas al renderizador ENC.
 // La fuente de mapa de bits y los colores pertenecen al consumidor y no utilizan cabeceras privadas.
 #include "drawing.h"
+#ifdef __APPLE__
+#define GL_SILENCE_DEPRECATION
+#include <OpenGL/gl.h>
+#else
 #include <GL/gl.h>
+#endif
 #include <array>
 #include <cctype>
 #include <unordered_map>
