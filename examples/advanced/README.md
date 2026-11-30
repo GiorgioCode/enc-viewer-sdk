@@ -50,6 +50,7 @@ no amplían la biblioteca con fuentes de sensores.
 | `D` | Recorrer categorías Base, Standard y All. |
 | `N` | Alternar día/noche. |
 | `F6` | Preferir nombres nacionales. |
+| `F7` | Alternar contactos náuticos, APP-6(D) y MIL-STD-2525D. |
 | `F8` / `F9` | Reducir/aumentar el tamaño de etiquetas. |
 | `B` / `S` | Visibilidad de contactos / de AIS dormidos. |
 | `U` | Alternar vectores verdaderos/relativos. |

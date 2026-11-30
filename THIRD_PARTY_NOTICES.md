@@ -36,6 +36,25 @@ No se distribuye el archivo TTF ni se utiliza FreeType en ejecución.
 - Fuente: https://dejavu-fonts.github.io/
 - Regeneración: `tools/generate_text_atlas.py`, con Pillow y la fuente DejaVu Sans.
 
+## Simbología militar naval incorporada
+
+El atlas `assets/military/atlas.rle` y las láminas de `docs/images/military/`
+se derivan de **milsymbol, paquete npm 2.2.0**, de Måns Beckman y colaboradores,
+con licencia MIT. El generador original se conserva en
+`tools/third_party/milsymbol/milsymbol.js`, con su licencia completa en
+`tools/third_party/milsymbol/LICENSE.txt`. Esta licencia se instala como
+`MILSYMBOL-LICENSE.txt` junto al paquete binario.
+
+La fuente original DejaVu Sans Bold incluida junto al generador se usa sólo
+durante la regeneración para convertir letras a trazados; se aplica el aviso
+Bitstream/DejaVu de `assets/FONT-LICENSE.txt`, también instalado. El SDK incorpora
+píxeles, no un motor JavaScript ni fuentes TTF. La procedencia, las huellas y el
+procedimiento se conservan en `assets/military/README.md`, instalado como
+`MILITARY-PROVENANCE.md`. El paquete fuente incluye el generador y sus avisos.
+
+- Fuente y licencia: https://github.com/spatialillusions/milsymbol/tree/v2.2.0
+- Paquete publicado: https://registry.npmjs.org/milsymbol/-/milsymbol-2.2.0.tgz
+
 ## Bibliotecas enlazadas
 
 GDAL con soporte GEOS, OpenGL, GLU y los componentes del entorno gráfico son dependencias externas

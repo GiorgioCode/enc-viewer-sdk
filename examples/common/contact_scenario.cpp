@@ -27,6 +27,14 @@ enc::Status ContactScenario::initialize(enc::Viewer& viewer, int width, int heig
         c.position =
             viewer.screenToGeo({width * (.2 + .3 * (i % 3)), height * (.22 + .28 * (i / 3))});
         c.state = enc::ContactState::Activated;
+        // Clasificaciones explícitas del escenario: no se deducen de AIS, CPA ni del sensor.
+        const std::array<const char*, 9> entities{{"140100", "120204", "140200", "120501", "120203",
+                                                   "000000", "120205", "130100", "000000"}};
+        enc::MilitarySymbol military;
+        military.entityCode = entities[i];
+        military.affiliation = static_cast<enc::MilitaryAffiliation>(i % 7);
+        military.status = i == 5 ? enc::MilitaryStatus::Planned : enc::MilitaryStatus::Present;
+        c.military = military;
         c.heading = 35 + i * 29;
         c.courseOverGround = c.heading;
         c.speedOverGround = 2. + i * .4;

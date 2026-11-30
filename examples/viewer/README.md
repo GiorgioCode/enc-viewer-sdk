@@ -12,11 +12,16 @@ Desde la raíz del repositorio, después de compilar los ejemplos con el preset 
 ```sh
 ./build/dev/examples/viewer/enc-viewer-demo ./sample-charts --contacts --streaming --radar --demo-tiff
 ./build/dev/examples/viewer/enc-viewer-demo /datos/enc /datos/ortofoto.tif --day
+./build/dev/examples/viewer/enc-viewer-demo ./sample-charts --app6
+./build/dev/examples/viewer/enc-viewer-demo ./sample-charts --mil2525 --night
 ```
 
 `--contacts` incorpora nueve contactos sintéticos: AIS dormido, activo, peligroso,
 perdido y sin orientación; radar seguido, en adquisición y peligroso; y un
 contacto asociado AIS/radar. El ejemplo suministra también datos del buque propio.
+`--app6` y `--mil2525` activan ese escenario con clasificaciones militares explícitas
+y seleccionan APP-6(D) o MIL-STD-2525D. Consultar el
+[catálogo visual detallado](../../docs/catalogo-militar.md).
 `--streaming` utiliza carga por región con caché RAM; sin ese indicador, la carga
 es síncrona. Ambas opciones son independientes. `--night` selecciona el tema nocturno inicial.
 
@@ -38,6 +43,7 @@ se dibujan después de ellas.
 | `H` / `Y` | Vista anterior / siguiente. |
 | `D` | Cambiar categoría de presentación. |
 | `F6` | Preferir nombres nacionales de la carta. |
+| `F7` | Alternar contactos náuticos, APP-6(D) y MIL-STD-2525D. |
 | `F8` / `F9` | Reducir/aumentar tamaño de etiquetas. |
 | `O` | Introducir carpeta ENC o base `.000`. |
 | `F` / `W` | Encuadrar cartas / mundo. |

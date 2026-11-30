@@ -5,6 +5,16 @@ orientación norte/proa arriba, movimiento verdadero y predicción. También eli
 la generación de mediciones radar dentro de la biblioteca. Esta guía describe las
 acciones necesarias para actualizar un consumidor de 0.2.
 
+## Ampliación de contactos en la rama actual
+
+La rama incorpora clasificación opcional `Contact::military`, selección de
+`ContactSettings::symbology` y resolución `ContactInfo::militarySymbol`.
+El valor inicial sigue siendo `Nautical`; los perfiles `APP6D` y `MILSTD2525D`
+se habilitan explícitamente. Al ampliar estructuras públicas, recompilar SDK
+y consumidores; no se mantiene compatibilidad ABI con binarios anteriores.
+Consultar [integración militar](simbologia-militar.md) y
+[catálogo visual](catalogo-militar.md). Esta ampliación no anuncia una nueva versión publicada.
+
 ## Cambios que requieren adaptación
 
 | Área | En 0.3 | Acción del consumidor |

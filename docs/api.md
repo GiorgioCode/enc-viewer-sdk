@@ -14,6 +14,7 @@ las [cabeceras públicas](../include/enc/).
 | [`ChartStreamer`](../include/enc/streaming.h) | Lectura por región y caché CPU. | Copia el catálogo y administra su trabajador; aplica resultados a `Viewer` mediante `poll()`. |
 | [`ownship.h`](../include/enc/ownship.h) | Instalación, referencias de sensores, navegación y predicción. | Tipos por valor y funciones CPU sin estado global. |
 | [`contacts.h`](../include/enc/contacts.h) | Informes y evaluación de tráfico. | Los informes se copian al entregarlos al visor. |
+| [`military.h`](../include/enc/military.h) | Clasificación naval APP-6(D)/MIL-STD-2525D, catálogo, resolución y SIDC. | Tipos y funciones CPU por valor; [contratos y límites](simbologia-militar.md). |
 | [`portrayal.h`](../include/enc/portrayal.h), [`symbols.h`](../include/enc/symbols.h) | Reglas y descripción de símbolos/atributos. | Configuración y resultados públicos sin tipos GDAL u OpenGL. |
 
 `Viewer` no se copia; admite movimiento. La mayoría de las consultas devuelve

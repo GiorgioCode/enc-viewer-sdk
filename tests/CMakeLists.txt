@@ -1,5 +1,5 @@
 # CMakeLists.txt — Contratos de CPU, renderizado opcional e integración de consumidores externos.
-# GLFW no interviene; EGL sólo se busca cuando están habilitadas las pruebas gráficas.
+# EGL se solicita para CTest gráfico; con ejemplos, se ofrece además un ejecutable manual GLFW.
 add_executable(enc-navigation-test navigation_edge_test.cpp)
 target_include_directories(enc-navigation-test PRIVATE "${enc_sdk_SOURCE_DIR}/src")
 target_link_libraries(enc-navigation-test PRIVATE enc::viewer)
@@ -15,9 +15,24 @@ add_test(NAME enc-advanced COMMAND enc-advanced-test "${enc_sdk_SOURCE_DIR}/samp
 add_executable(enc-contacts-test contacts_test.cpp)
 target_link_libraries(enc-contacts-test PRIVATE enc::viewer)
 add_test(NAME enc-contacts COMMAND enc-contacts-test)
+add_executable(enc-military-test military_test.cpp)
+target_link_libraries(enc-military-test PRIVATE enc::viewer)
+add_test(NAME enc-military COMMAND enc-military-test)
 
 if(ENC_BUILD_RENDER_TESTS)
     find_package(OpenGL REQUIRED COMPONENTS OpenGL EGL)
+    add_executable(enc-military-render-test military_render_test.cpp test_support.cpp)
+    target_link_libraries(enc-military-render-test PRIVATE enc::viewer OpenGL::GL OpenGL::EGL)
+    add_test(NAME enc-military-render COMMAND enc-military-render-test "${CMAKE_CURRENT_BINARY_DIR}/military-captures")
+    set_tests_properties(enc-military-render PROPERTIES ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1")
+elseif(ENC_BUILD_EXAMPLES)
+    # Verificación manual con el contexto del escritorio, sin imponerlo al preset CPU.
+    add_executable(enc-military-render-test military_render_test.cpp)
+    target_compile_definitions(enc-military-render-test PRIVATE ENC_MILITARY_TEST_GLFW)
+    target_link_libraries(enc-military-render-test PRIVATE enc::viewer OpenGL::GL glfw)
+endif()
+
+if(ENC_BUILD_RENDER_TESTS)
     add_executable(enc-render-test render_test.cpp test_support.cpp fixtures.cpp)
     target_link_libraries(enc-render-test PRIVATE enc::viewer GDAL::GDAL OpenGL::GL OpenGL::EGL Threads::Threads)
     add_test(NAME enc-render COMMAND enc-render-test "${enc_sdk_SOURCE_DIR}/sample-charts" "${CMAKE_CURRENT_BINARY_DIR}/captures")

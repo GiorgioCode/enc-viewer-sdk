@@ -43,6 +43,7 @@ struct SceneState {
     enc::Presentation presentation;
     std::vector<RasterLayer> rasters;
     overlays::Raster fontAtlas;
+    overlays::Raster militaryAtlas;
     std::unordered_map<std::uint64_t, int> labelPositions;
     std::shared_ptr<overlays::GpuResources> gpu = std::make_shared<overlays::GpuResources>();
     overlays::Radar radar;

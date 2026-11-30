@@ -38,6 +38,7 @@ actualizar una integración existente, consultar [migración a 0.3](docs/version
 | Colecciones grandes | Carga por región en un trabajador CPU y caché LRU de celdas decodificadas. |
 | Capas | Imágenes GeoTIFF con transparencia y ajuste de colocación; PPI con ecos WGS84 aportados por la aplicación. |
 | Tráfico | Contactos AIS/radar/asociados, estados, selección, vectores, historial y evaluación local de CPA/TCPA. |
+| Simbología militar | Perfiles navales APP-6(D) y MIL-STD-2525D, clasificación independiente del sensor, SIDC y [catálogo visual de 51 entidades](docs/catalogo-militar.md). |
 | Buque propio | Eslora y manga, CCRP, compensación de sensores, norte/proa arriba, seguimiento, movimiento verdadero y predicción cinemática. |
 | Integración gráfica | Renderizado en una región del framebuffer de la aplicación, HiDPI, conservación del estado OpenGL y liberación explícita de recursos. |
 
@@ -80,7 +81,7 @@ target_link_libraries(mi_aplicacion PRIVATE enc::viewer)
 
 Configurar con `-DCMAKE_PREFIX_PATH=/ruta/al/prefijo`. También se admite
 `add_subdirectory`; ambas alternativas se describen en la
-[guía de integración](docs/integracion.md). El mapa mundial y el atlas de texto
+[guía de integración](docs/integracion.md). El mapa mundial y los atlas de texto y simbología militar
 se incorporan al binario. Las cartas y las imágenes se suministran como archivos externos.
 
 ## Ejemplos

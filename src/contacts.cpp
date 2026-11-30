@@ -3,6 +3,7 @@
 #include "detail/camera.h"
 #include "detail/contact_state.h"
 #include "detail/gdal_support.h"
+#include "detail/military_symbols.h"
 #include "viewer_impl.h"
 #include <algorithm>
 #include <cmath>
@@ -35,6 +36,8 @@ std::pair<double, double> velocity(const std::optional<double>& course,
     return {std::sin(a) * *speed, std::cos(a) * *speed};
 }
 bool validContact(const Contact& c, double now) {
+    if (c.military && !detail::validMilitarySymbol(*c.military))
+        return false;
     if (c.id.empty() || c.id.size() > 128 || !detail::validGeo(c.position) || !angle(c.heading) ||
         !angle(c.courseOverGround) || !speed(c.speedOverGround))
         return false;
@@ -69,6 +72,10 @@ namespace detail {
 ContactInfo assessContact(const ContactsState& s, const ContactRecord& r, bool includeHistory) {
     ContactInfo out;
     out.report = r.report;
+    if (s.settings.symbology != ContactSymbology::Nautical)
+        out.militarySymbol = resolveMilitarySymbol(s.settings.symbology,
+                                                   r.report.military.value_or(MilitarySymbol{}))
+                                 .value;
     out.selected = s.selected && *s.selected == r.report.id;
     out.ageSeconds = std::max(0., s.seconds - r.timestamp);
     out.state = out.ageSeconds > s.settings.lostAfterSeconds ? ContactState::Lost : r.report.state;
@@ -160,6 +167,9 @@ std::vector<ContactTransition> contactSnapshot(detail::ContactsState& state) {
 } // namespace
 Status Viewer::configureContacts(const ContactSettings& settings) {
     const auto& s = settings;
+    if (s.symbology != ContactSymbology::Nautical && s.symbology != ContactSymbology::APP6D &&
+        s.symbology != ContactSymbology::MILSTD2525D)
+        return detail::invalid("Perfil de simbología de contactos inválido.");
     for (auto value : {s.vectorMinutes, s.lostAfterSeconds, s.historyIntervalSeconds,
                        s.sleepingRangeNm, s.cpaLimitNm, s.tcpaLimitMinutes, s.symbolScale})
         if (!std::isfinite(value))

@@ -79,6 +79,7 @@ entre toolchains o dependencias. Verificar sistema, arquitectura y compilador an
 de utilizar un binario precompilado.
 
 El código propio usa MIT. Este directorio conserva `LICENSE`,
-`THIRD_PARTY_NOTICES.md`, `WORLD-PROVENANCE.md` y `FONT-LICENSE.txt`. Mantener esos
+`THIRD_PARTY_NOTICES.md`, `WORLD-PROVENANCE.md`, `FONT-LICENSE.txt`,
+`MILSYMBOL-LICENSE.txt` y `MILITARY-PROVENANCE.md`. Mantener esos
 avisos al redistribuir los recursos incorporados. La presentación náutica es un
 subconjunto propio y no constituye una certificación ECDIS.

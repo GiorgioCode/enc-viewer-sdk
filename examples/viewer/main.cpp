@@ -29,6 +29,7 @@ int main(int argc, char** argv) {
 #endif
     std::vector<std::filesystem::path> images;
     bool night = false, radar = false, demo = false, contacts = false, streaming = false;
+    auto symbology = enc::ContactSymbology::Nautical;
     int smokeFrames = 0;
     std::filesystem::path screenshot;
     for (int i = 1; i < argc; ++i) {
@@ -41,7 +42,11 @@ int main(int argc, char** argv) {
             radar = true;
         else if (arg == "--contacts")
             contacts = true;
-        else if (arg == "--streaming")
+        else if (arg == "--app6" || arg == "--mil2525") {
+            symbology =
+                arg == "--app6" ? enc::ContactSymbology::APP6D : enc::ContactSymbology::MILSTD2525D;
+            contacts = true;
+        } else if (arg == "--streaming")
             streaming = true;
         else if (arg == "--demo-tiff")
             demo = true;
@@ -57,7 +62,8 @@ int main(int argc, char** argv) {
         else if (arg == "--help") {
             std::cout
                 << "Uso: enc-viewer-demo [CARPETA_O_CELDA] [IMAGEN.tif...] [--radar] [--demo-tiff] "
-                   "[--night|--day] [--contacts] [--streaming]\nControles: O abrir, F ajustar, W "
+                   "[--night|--day] [--contacts] [--app6|--mil2525] [--streaming]\nControles: F7 "
+                   "simbologia, O abrir, F ajustar, W "
                    "mundo, V ENC, N dia/noche, L "
                    "catalogo, R radar, C origen, P pausa, [ ] alcance, T TIFF, I ocultar, J "
                    "restaurar, K ajustar imagen, Shift+arrastre/rueda editar, F5 reindexar.\n";
@@ -92,6 +98,9 @@ int main(int argc, char** argv) {
         app.window = window;
         app.progressive = streaming;
         app.simulateContacts = contacts;
+        auto contactSettings = app.viewer.contactSettings();
+        contactSettings.symbology = symbology;
+        app.report(app.viewer.configureContacts(contactSettings));
         app.viewer.resize(app.mapWidth(), app.mapHeight());
         app.viewer.setTheme(night ? enc::Theme::Night : enc::Theme::Day);
         demo::registerInput(app);

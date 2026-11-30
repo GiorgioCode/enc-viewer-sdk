@@ -110,6 +110,16 @@ void key(GLFWwindow* window, int key, int, int action, int mods) {
         a.report(a.viewer.setPresentation(p));
         break;
     }
+    case GLFW_KEY_F7: {
+        auto settings = a.viewer.contactSettings();
+        settings.symbology = settings.symbology == enc::ContactSymbology::Nautical
+                                 ? enc::ContactSymbology::APP6D
+                             : settings.symbology == enc::ContactSymbology::APP6D
+                                 ? enc::ContactSymbology::MILSTD2525D
+                                 : enc::ContactSymbology::Nautical;
+        a.report(a.viewer.configureContacts(settings));
+        break;
+    }
     case GLFW_KEY_B: {
         auto settings = a.viewer.contactSettings();
         settings.visible = !settings.visible;

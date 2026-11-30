@@ -29,8 +29,14 @@ configure_file(cmake/world_data.h.in generated/private/world_data.h @ONLY)
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/assets/enc-labels.rle" ENC_FONT_BYTES HEX)
 string(REGEX REPLACE "(..)" "0x\\1," ENC_FONT_BYTES "${ENC_FONT_BYTES}")
 configure_file(cmake/font_data.h.in generated/private/font_data.h @ONLY)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS assets/military/atlas.rle)
+file(READ "${CMAKE_CURRENT_SOURCE_DIR}/assets/military/atlas.rle" ENC_MILITARY_BYTES HEX)
+string(REGEX REPLACE "(..)" "0x\\1," ENC_MILITARY_BYTES "${ENC_MILITARY_BYTES}")
+configure_file(cmake/military_data.h.in generated/private/military_data.h @ONLY)
 configure_file(cmake/version.h.in generated/include/enc/version.h @ONLY)
 add_library(enc-viewer STATIC
+    src/military.cpp
+    src/detail/military_renderer.cpp
     src/contacts.cpp
     src/ownship.cpp
     src/detail/ownship_renderer.cpp
@@ -109,6 +115,10 @@ install(FILES "${CMAKE_CURRENT_BINARY_DIR}/EncSDKConfig.cmake"
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/EncSDK COMPONENT Development)
 install(FILES assets/README.md DESTINATION ${CMAKE_INSTALL_DATADIR}/enc-viewer-sdk
     RENAME WORLD-PROVENANCE.md COMPONENT Development)
+install(FILES tools/third_party/milsymbol/LICENSE.txt
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/enc-viewer-sdk RENAME MILSYMBOL-LICENSE.txt COMPONENT Development)
+install(FILES assets/military/README.md
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/enc-viewer-sdk RENAME MILITARY-PROVENANCE.md COMPONENT Development)
 install(FILES THIRD_PARTY_NOTICES.md docs/paquete-instalado.md assets/FONT-LICENSE.txt
     DESTINATION ${CMAKE_INSTALL_DATADIR}/enc-viewer-sdk COMPONENT Development)
 install(FILES LICENSE DESTINATION ${CMAKE_INSTALL_DATADIR}/enc-viewer-sdk COMPONENT Development)

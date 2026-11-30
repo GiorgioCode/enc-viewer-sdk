@@ -88,7 +88,7 @@ CPack produce `.tar.gz` y archivos `.sha256` en `build/library/dist`:
 | Fuentes | Código, pruebas, ejemplos, documentos, diagramas, recursos y cartas con sus avisos. | Historial Git y directorios locales de compilación/instalación. |
 
 El binario no es una distribución autónoma: el consumidor debe disponer de GDAL,
-OpenGL/GLU y un entorno compatible. El mapa mundial y el atlas de texto sí quedan
+OpenGL/GLU y un entorno compatible. El mapa mundial y los atlas de texto y símbolos militares quedan
 incorporados al SDK.
 
 Antes de publicar un paquete:
@@ -110,6 +110,11 @@ La aplicación no necesita rutas al repositorio. La [procedencia de recursos](..
 explica cómo regenerarlos; la generación del atlas usa Pillow/FreeType y la fuente
 original, sin añadir esas dependencias a la ejecución. Conservar siempre la licencia
 del atlas.
+
+El atlas naval y las láminas de su catálogo se regeneran conjuntamente con
+`tools/generate_military_catalogue.py`; consultar [procedencia y versiones](../assets/military/README.md).
+El generador milsymbol y su fuente conservan licencia y huellas en `tools/third_party`;
+ninguna de esas herramientas es una dependencia de compilación o ejecución del SDK.
 
 Editar los diagramas PlantUML y regenerar sus SVG; el esquema de instalación del
 buque se mantiene como SVG editable. Consultar [arquitectura](arquitectura.md#diagramas-editables).

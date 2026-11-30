@@ -36,6 +36,7 @@ específica. OpenGL ES, WebGL y los contextos de perfil core quedan fuera del co
 | GeoTIFF | RGB/RGBA, grises, paletas, transparencia y reproyección a WGS84. | Previsualización de hasta 2048 píxeles por lado. Las imágenes que cruzan el antimeridiano deben dividirse. |
 | Radar | Un PPI con barrido, anillos y ecos WGS84 externos. | Sin adquisición de vídeo, protocolos, detección de blancos ni generación de mediciones en el SDK. |
 | Contactos | AIS, radar y asociados; estados, selección, vectores, historial y CPA/TCPA local. | El seguimiento y la asociación proceden de la aplicación. Sin decodificación AIS/NMEA, ARPA ni gestión de alertas de puente. |
+| Simbología militar | 51 entidades navales APP-6(D)/MIL-STD-2525D, siete afiliaciones, presente/previsto, SIDC v10 y respaldo genérico. | Subconjunto de superficie/subsuperficie; sin catálogos completos, ediciones E, modificadores, contextos de ejercicio ni gráficos multipunto. Ver [catálogo](catalogo-militar.md). |
 | Buque propio | Dimensiones, CCRP, sensores, norte/proa arriba y predicción a SOG/ROT constantes. | Sin fusión, selección automática de sensores ni control de antigüedad de informes propios. Sin dinámica de timón, inercia o corriente. |
 | Recursos gráficos | Renderizado en el framebuffer activo y liberación explícita. | Una instancia utiliza un contexto a la vez. La aplicación garantiza su identidad y su hilo. |
 | API binaria | API C++17 con implementación privada. | Serie 0.x en evolución; sin ABI estable entre versiones, compiladores o dependencias. Sin API C ni bindings. |

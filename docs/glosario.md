@@ -33,6 +33,9 @@ Las unidades y validaciones concretas pertenecen a los [contratos de API](api.md
 | PPI | *Plan Position Indicator*: representación radar en planta, con alcance y barrido. |
 | Clutter | Retornos no deseados, por ejemplo de mar o lluvia. El generador de ejemplos puede simularlos; el SDK recibe los ecos resultantes. |
 | CPA / TCPA | Distancia mínima calculada entre buques y tiempo hasta ella, bajo el modelo de velocidad constante. |
+| APP-6 / MIL-STD-2525 | Familias de simbología militar. El SDK incorpora un catálogo naval de las ediciones D; [alcance y uso](simbologia-militar.md). |
+| SIDC | Código de identificación de un símbolo militar. Su interpretación requiere conocer estándar y edición. |
+| Afiliación | Identidad militar declarada, como amigo, neutral, desconocido u hostil; independiente de fuente y peligro de colisión. |
 | Vector verdadero / relativo | Proyección de la velocidad de un contacto sobre el fondo / diferencia entre esa velocidad y la propia. |
 | LRU | Política de caché que expulsa primero las entradas utilizadas menos recientemente. |
 | Revisión de carga | Número que vincula una solicitud de `ChartStreamer` con su resultado e impide aplicar trabajo obsoleto. |

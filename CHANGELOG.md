@@ -1,5 +1,18 @@
 # Registro de cambios
 
+## Sin publicar
+
+- Perfiles de contactos `APP6D` y `MILSTD2525D`, conservando `Nautical` como valor inicial.
+- Clasificación naval independiente del sensor y del peligro de navegación; afiliación,
+  dominio, entidad y estado presente/previsto. Anillo de peligro externo sin recolorear identidad.
+- Catálogo público de 51 entidades, SIDC numérico v10, validación transaccional y
+  respaldo genérico explícito para entidades no incorporadas.
+- Atlas incorporado derivado de milsymbol 2.2.0 (MIT), con fuente fijada y generación
+  compartida de recursos y catálogo visual detallado de las 1.428 combinaciones soportadas.
+- Opciones `--app6`/`--mil2525` y tecla F7 en los ejemplos; pruebas de CPU,
+  representación, ciclo GPU e integración del paquete instalado.
+- Las estructuras públicas se amplían: recompilar biblioteca y consumidores.
+
 ## 0.3.0 — 2026-11-28
 
 ### Buque propio y simulador

@@ -88,7 +88,7 @@ detallan en [API](api.md#estado-opengl-y-recursos).
 
 Las imágenes conservan RGBA en CPU. La primera visualización crea texturas; retirar
 una capa difiere su eliminación GPU hasta un renderizado o liberación explícita.
-El atlas comparte el mismo ciclo. `releaseGraphicsResources()` libera con el
+Los atlas de texto y simbología militar comparten el mismo ciclo. `releaseGraphicsResources()` libera con el
 contexto propietario activo y conserva los datos para una futura reconstrucción.
 El destructor de `Viewer` no ejecuta OpenGL.
 
@@ -110,6 +110,7 @@ framebuffer y presentación de buffers durante todo el ciclo.
 | Presentación y mosaico | `src/portrayal.cpp`, `src/navigation.cpp`, `src/detail/{mosaic,chart_style,nautical_symbols}.*` |
 | Carga progresiva | `src/streaming.cpp` |
 | Buque y tráfico | `src/ownship.cpp`, `src/contacts.cpp`, `src/detail/{ownship_renderer,contact_renderer,contact_state}.*` |
+| Simbología militar naval | `include/enc/military.h`, `src/military.cpp`, `src/detail/military_{symbols,renderer}.*`, catálogo generado y `assets/military` |
 | Imágenes y radar | `src/overlays.cpp`, `src/detail/{raster_overlay,radar_overlay,overlay_renderer}.*` |
 | Composición y texto | `src/render.cpp`, `src/detail/{chart_renderer,text_renderer,display_theme,render_primitives}.*` |
 | Consumidores y simulación | `examples/minimal`, `examples/advanced`, `examples/viewer`, `examples/simulator`, `examples/common` |

@@ -27,6 +27,8 @@ se integran en el contexto indicado; los ejemplos del repositorio son programas 
 | Instalación del buque, CCRP, compensación y modos de navegación | [Buque propio y sensores](buque-propio.md) |
 | Entrega de ecos, referencia radar y reloj de barrido | [Superposición radar](radar.md) |
 | Informes AIS/radar, estados, historial y CPA/TCPA | [Contactos](contactos.md) |
+| Clasificación de contactos, perfiles APP-6(D)/MIL-STD-2525D y SIDC | [Simbología militar](simbologia-militar.md) |
+| Iconos, afiliaciones, estados y uso de cada entidad naval incorporada | [Catálogo militar visual](catalogo-militar.md) |
 | Terminología geográfica, náutica y gráfica | [Glosario](glosario.md) |
 
 ## Referencia y mantenimiento

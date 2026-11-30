@@ -1,6 +1,7 @@
 // contacts.h — Modelo público de contactos AIS y radar rastreados y su presentación náutica.
 // El anfitrión suministra informes WGS84; la biblioteca gestiona representación, selección y evaluación CPA/TCPA.
 #pragma once
+#include "military.h"
 #include "types.h"
 #include <optional>
 namespace enc {
@@ -23,6 +24,7 @@ struct Contact {
     std::optional<ContactDimensions> dimensions; // Metros respecto de la posición reportada.
     bool automaticAcquisition = false, testTarget = false;
     bool dangerous = false; // Evaluación externa, combinada con CPA/TCPA si está habilitado.
+    std::optional<MilitarySymbol> military; // Independiente de fuente, seguimiento y CPA/TCPA.
 };
 struct OwnShip {
     GeoPoint position;
@@ -36,6 +38,7 @@ struct ContactSettings {
     double sleepingRangeNm = 0, cpaLimitNm = .5, tcpaLimitMinutes = 12, symbolScale = 1;
     std::size_t capacity = 1000, historyPoints = 32;
     VectorMode vectors = VectorMode::True;
+    ContactSymbology symbology = ContactSymbology::Nautical;
 };
 struct ContactInfo {
     Contact report;
@@ -45,6 +48,7 @@ struct ContactInfo {
     std::optional<double> rangeNm, bearingDegrees, cpaNm, tcpaMinutes;
     std::optional<GeoPoint> vectorEnd;
     std::vector<GeoPoint> pastPositions;
+    std::optional<MilitarySymbolInfo> militarySymbol; // Resolución efectiva en modo militar.
 };
 struct ContactLayerInfo {
     std::size_t count = 0, ais = 0, radar = 0, associated = 0, dangerous = 0, lost = 0;

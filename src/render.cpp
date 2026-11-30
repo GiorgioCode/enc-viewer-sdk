@@ -248,6 +248,7 @@ Status Viewer::releaseGraphicsResources() {
     for (auto& layer : s.rasters)
         layer.image.texture.reset();
     s.fontAtlas.texture.reset();
+    s.militaryAtlas.texture.reset();
     s.gpu->release();
     impl_->graphicsThread = {};
     return {};

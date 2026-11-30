@@ -92,7 +92,7 @@ void drawInterface(App& a) {
     const auto contacts = a.viewer.contactLayerInfo();
     if (contacts.count)
         text(x, a.layerBottom(),
-             std::to_string(contacts.count) + " CONTACTOS / B: CAPA / S: FILTRO", muted, 316);
+             std::to_string(contacts.count) + " CONTACTOS / B: CAPA / F7: ICONOS", muted, 316);
     text(x + 216, 84, std::to_string(scene.cellCount) + " CELDAS", muted, 112);
     const auto layers = a.viewer.layers();
     const int rows = std::max(0, (a.layerBottom() - 112) / 18);
@@ -139,6 +139,12 @@ void drawInterface(App& a) {
              : contact->dangerous                      ? "PELIGRO / G: RECONOCER"
                                                        : "G: RECONOCER / B: CAPA CONTACTOS",
              ink, 316);
+        if (contact->militarySymbol && detailTop + 100 < detailBottom) {
+            const auto& symbol = *contact->militarySymbol;
+            text(x, detailTop + 84, symbol.entry.name, ink, 316);
+            text(x, detailTop + 99, symbol.sidc + (symbol.fallback ? " / GENERICO" : ""), muted,
+                 316);
+        }
     } else if (!selected)
         text(x, detailTop + 22, "CLIC EN UNA BOYA, LINEA O AREA", muted, 316);
     else {

@@ -1,0 +1,3 @@
+// military_data.h — Atlas naval incorporado, generado desde assets/military/atlas.rle.
+#pragma once
+inline constexpr unsigned char kEmbeddedMilitaryAtlas[] = {@ENC_MILITARY_BYTES@};

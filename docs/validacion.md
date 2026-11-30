@@ -47,6 +47,8 @@ sesión gráfica o Xvfb y se comprueban por separado de CTest.
 | `enc-navigation` | Selección con giro, antimeridiano y símbolos ampliados; encuadre de imágenes próximas a ±180°. |
 | `enc-geometry` | Teselación, área y conservación de huecos sin contexto gráfico. |
 | `enc-contacts` | Validación de lotes, estados, reloj, CPA/TCPA, reconocimiento, filtros, historial y pérdida/recuperación. |
+| `enc-military` | Las 1.428 combinaciones navales, SIDC, respaldo, validación y separación de afiliación, fuente y peligro. |
+| `enc-military-render` | Representación de las 1.428 combinaciones, colores, anclaje, iconos, avisos, noche y reconstrucción GPU; requiere EGL. |
 | `enc-ownship` | Instalación, resolución al CCRP, componente angular, predicción y modos de navegación. |
 | `enc-simulator-clock` | Desplazamiento de 51.44 m en 10 s a 10 kn, movimiento en pantalla, relojes independientes y ruido externo al SDK. |
 | `enc-render` | Capas, formatos y reproyección TIFF, alfa, tema, radar con ecos suministrados e HiDPI; requiere EGL. |
@@ -78,6 +80,24 @@ y estado OpenGL, se comprueban directamente. Las capturas no son ensayos de
 conformidad OMI/IHO.
 
 ## Verificar aplicaciones consumidoras
+
+En macOS, con ejemplos y pruebas compilados pero EGL desactivado, se construye
+también una variante manual de la prueba gráfica naval que usa GLFW:
+
+```sh
+./build/dev/tests/enc-military-render-test ./build/dev/tests/military-captures
+```
+
+Requiere una sesión gráfica. Verifica los mismos símbolos y contratos; no se
+añade automáticamente a CTest cuando se desactiva `ENC_BUILD_RENDER_TESTS`.
+Para comprobar catálogo y atlas contra sus fuentes, con las herramientas de
+regeneración indicadas en [procedencia](../assets/military/README.md):
+
+```sh
+python3 tools/generate_military_catalogue.py --check
+```
+
+Las láminas de [cada símbolo naval](catalogo-militar.md) se generan junto al atlas.
 
 Con una sesión gráfica, ejecutar comprobaciones de pocos cuadros:
 

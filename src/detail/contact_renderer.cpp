@@ -2,6 +2,7 @@
 // Los contactos se dibujan después de TIFF/PPI; la orientación procede de heading y luego COG.
 #include "contact_renderer.h"
 #include "camera.h"
+#include "military_renderer.h"
 #include "text_renderer.h"
 #include <algorithm>
 #include <cmath>
@@ -75,6 +76,7 @@ void drawContacts(SceneState& s) {
     glDisable(GL_LINE_STIPPLE);
     glLineWidth(1.5f);
     const unsigned normal = s.nightMode ? 0x51D69B : 0x006B44;
+    const bool military = settings.symbology != ContactSymbology::Nautical;
     bool any = false, test = false;
     for (const auto& entry : state.records) {
         // El aviso global identifica el modo de prueba incluso con el blanco fuera
@@ -96,7 +98,7 @@ void drawContacts(SceneState& s) {
         const bool acquisitionAlarm = acquiring && c.automaticAcquisition && !info.acknowledged;
         const unsigned rgb = (info.dangerous || acquisitionAlarm) ? 0xFF3030 : normal;
         // La selección y las consultas siguen disponibles durante la fase apagada del parpadeo.
-        if (flash)
+        if (flash && !military)
             continue;
         colour(rgb);
         const bool ais = c.source == ContactSource::AIS ||
@@ -112,7 +114,16 @@ void drawContacts(SceneState& s) {
         glPushMatrix();
         glTranslated(p.x, p.y, 0);
         glScaled(scale, scale, 1);
-        if (ais) {
+        if (military) {
+            drawMilitaryContact(s, settings.symbology, c.military.value_or(MilitarySymbol{}));
+            colour(rgb);
+            // El peligro de navegación se indica fuera del marco de identidad.
+            // Sólo parpadea el aviso; la afiliación continúa visible.
+            if ((info.dangerous || acquisitionAlarm) && !flash) {
+                colour(0xFF3030);
+                circle(23);
+            }
+        } else if (ais) {
             glPushMatrix();
             glRotated(angle, 0, 0, 1);
             glBegin(info.dangerous ? GL_TRIANGLES : GL_LINE_LOOP);
@@ -150,14 +161,18 @@ void drawContacts(SceneState& s) {
             glPopMatrix();
         } else
             circle(6, info.dangerous);
-        if (lost) {
+        if (lost && (!military || !flash)) {
+            if (military)
+                colour(0xFF3030);
             glLineWidth(3);
             line(-10, -10, 10, 10);
             line(-10, 10, 10, -10);
         }
         if (info.selected) {
             glLineWidth(1.5);
-            corners(17);
+            if (military)
+                colour(normal);
+            corners(military ? 25 : 17);
         }
         glPopMatrix();
         if (!lost && !sleeping && info.vectorEnd) {
@@ -168,7 +183,7 @@ void drawContacts(SceneState& s) {
             line(p.x, p.y, end.x, end.y);
             glDisable(GL_LINE_STIPPLE);
         }
-        if (ais && !lost && !sleeping && settings.showTrueOutline)
+        if (!military && ais && !lost && !sleeping && settings.showTrueOutline)
             drawOutline(s, c);
         if (!info.pastPositions.empty()) {
             glPointSize(3);
@@ -181,7 +196,17 @@ void drawContacts(SceneState& s) {
         }
         if ((settings.showNames && !sleeping) || info.selected) {
             const std::string label = c.name.empty() ? c.id : c.name;
-            drawLabelText(s, p.x + 18 * scale, p.y - 12, label, rgb, .8);
+            drawLabelText(s, p.x + (military ? 27 : 18) * scale, p.y - 12, label, rgb, .8);
+        }
+        if (military) {
+            std::string source = c.source == ContactSource::AIS     ? "AIS"
+                                 : c.source == ContactSource::Radar ? "RAD"
+                                                                    : "ASSOC";
+            if (acquiring)
+                source += " / ACQ";
+            if (info.militarySymbol && info.militarySymbol->fallback)
+                source += " / ?";
+            drawLabelText(s, p.x + 26 * scale, p.y + 6, source, normal, .65);
         }
         if (c.testTarget) {
             drawLabelText(s, p.x + 15, p.y + 10, "X", rgb, 1);
@@ -189,6 +214,9 @@ void drawContacts(SceneState& s) {
     }
     if (any) {
         std::ostringstream legend;
+        if (military)
+            legend << (settings.symbology == ContactSymbology::APP6D ? "APP-6(D) / "
+                                                                     : "MIL-STD-2525D / ");
         legend << (settings.vectors == VectorMode::True ? "TRUE" : "RELATIVE") << " VECTORS / "
                << settings.vectorMinutes << " MIN / GROUND";
         if (!settings.showSleeping || settings.sleepingRangeNm > 0)

@@ -102,6 +102,14 @@ void keys(GLFWwindow* w, int key, int, int action, int) {
         p.textScale = std::clamp(p.textScale + (key == GLFW_KEY_F9 ? .1 : -.1), .5, 3.);
         check(a.viewer.setPresentation(p));
         return;
+    case GLFW_KEY_F7:
+        contacts.symbology = contacts.symbology == enc::ContactSymbology::Nautical
+                                 ? enc::ContactSymbology::APP6D
+                             : contacts.symbology == enc::ContactSymbology::APP6D
+                                 ? enc::ContactSymbology::MILSTD2525D
+                                 : enc::ContactSymbology::Nautical;
+        check(a.viewer.configureContacts(contacts));
+        return;
     case GLFW_KEY_B:
         contacts.visible = !contacts.visible;
         check(a.viewer.configureContacts(contacts));

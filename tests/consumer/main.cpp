@@ -25,11 +25,21 @@ int main(int argc, char** argv) {
         return 5;
     enc::Contact report;
     report.id = "consumer-ais";
+    report.military = enc::MilitarySymbol{};
+    report.military->entityCode = "120204";
+    auto settings = viewer.contactSettings();
+    settings.symbology = enc::ContactSymbology::APP6D;
+    if (!viewer.configureContacts(settings) ||
+        enc::militarySymbolCatalogue(settings.symbology).empty())
+        return 9;
     report.position = viewer.camera().center;
     if (!viewer.upsertContacts({report}) || viewer.contacts().size() != 1 ||
         viewer.visibleCells().empty() || viewer.scaleInfo().denominator <= 0 ||
         enc::objectClassDescription("BOYLAT").empty())
         return 6;
+    if (!viewer.contact(report.id)->militarySymbol ||
+        viewer.contact(report.id)->militarySymbol->entry.entityCode != "120204")
+        return 10;
     enc::OwnShipSettings shipSettings;
     shipSettings.geometry = enc::OwnShipGeometry{150, 24, {20, 0}};
     enc::OwnShip own;

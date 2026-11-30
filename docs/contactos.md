@@ -6,6 +6,12 @@ al buque propio. Su estado es independiente de las cartas ENC y de los ecos PPI.
 Los tipos se declaran en [`contacts.h`](../include/enc/contacts.h); las operaciones
 se realizan mediante `Viewer`.
 
+La presentación inicial es náutica. También se pueden seleccionar perfiles
+navales APP-6(D) o MIL-STD-2525D, con clasificación por contacto y conversión SIDC.
+Consultar [simbología militar](simbologia-militar.md) y su
+[catálogo visual detallado](catalogo-militar.md). La afiliación militar es
+independiente del origen AIS/radar y del peligro CPA/TCPA.
+
 ![Contactos AIS, radar y asociados](images/contacts-demo.png)
 
 ## Identidad, fuente y estado
@@ -36,6 +42,7 @@ a partir del PPI y no correlaciona sensores.
 | `dimensions` | Distancias no negativas hacia proa, popa, babor y estribor desde la posición reportada, en metros. |
 | `timestampSeconds` | Tiempo local de `contactTime()`. Si se omite se toma el tiempo actual. |
 | `dangerous` | Evaluación externa, combinada con la automática cuando está habilitada. |
+| `military` | Clasificación opcional de dominio, entidad, afiliación y estado; se conserva también en modo náutico. |
 
 Los datos opcionales desconocidos deben omitirse. No reemplazar HDG o velocidad
 ausentes por cero. Las dimensiones de contactos se refieren a su posición reportada;
@@ -140,6 +147,7 @@ distintos; una curva propia visible no modifica automáticamente el CPA de conta
 | `automaticDanger` | `false` | CPA/TCPA puede consultarse sin activar peligro automático. |
 | `cpaLimitNm`, `tcpaLimitMinutes` | 0.5, 12 | Umbrales no negativos. |
 | `showSleeping`, `sleepingRangeNm` | `true`, 0 | Cero desactiva el filtro por distancia. |
+| `symbology` | `Nautical` | También admite `APP6D` y `MILSTD2525D`; un perfil para toda la capa. |
 
 `contactLayerInfo()` informa cantidades, capacidad y proximidad al límite (90 %).
 La capacidad máxima aceptada no garantiza una frecuencia de cuadro determinada.

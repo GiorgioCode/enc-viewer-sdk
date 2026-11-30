@@ -1,0 +1,308 @@
+[
+  {
+    "set": "30",
+    "code": "000000",
+    "name": "Contacto de superficie genérico",
+    "description": "Representa un contacto marítimo de superficie sin tipo identificado. También se utiliza como respaldo para códigos no incorporados."
+  },
+  {
+    "set": "30",
+    "code": "110000",
+    "name": "Unidad militar de superficie",
+    "description": "Identifica una plataforma militar de superficie sin una categoría más específica confirmada."
+  },
+  {
+    "set": "30",
+    "code": "120000",
+    "name": "Buque combatiente",
+    "description": "Identifica un buque combatiente cuando no se conoce o no se declara su clase."
+  },
+  {
+    "set": "30",
+    "code": "120100",
+    "name": "Portaaviones",
+    "description": "Designa un buque clasificado como portaaviones."
+  },
+  {
+    "set": "30",
+    "code": "120200",
+    "name": "Combatiente de superficie de línea",
+    "description": "Representa un combatiente de superficie de línea sin subtipo especificado."
+  },
+  {
+    "set": "30",
+    "code": "120201",
+    "name": "Acorazado",
+    "description": "Designa una plataforma clasificada como acorazado."
+  },
+  {
+    "set": "30",
+    "code": "120202",
+    "name": "Crucero",
+    "description": "Designa un crucero; la clasificación procede de la aplicación."
+  },
+  {
+    "set": "30",
+    "code": "120203",
+    "name": "Destructor",
+    "description": "Designa un destructor identificado por la fuente externa."
+  },
+  {
+    "set": "30",
+    "code": "120204",
+    "name": "Fragata",
+    "description": "Designa una fragata; no implica una afiliación determinada."
+  },
+  {
+    "set": "30",
+    "code": "120205",
+    "name": "Corbeta",
+    "description": "Designa un buque clasificado como corbeta."
+  },
+  {
+    "set": "30",
+    "code": "120206",
+    "name": "Buque de combate litoral",
+    "description": "Designa una plataforma de combate litoral."
+  },
+  {
+    "set": "30",
+    "code": "120300",
+    "name": "Buque anfibio",
+    "description": "Identifica un buque anfibio sin especificar su subtipo."
+  },
+  {
+    "set": "30",
+    "code": "120308",
+    "name": "Embarcación de desembarco",
+    "description": "Identifica una embarcación destinada al desembarco."
+  },
+  {
+    "set": "30",
+    "code": "120400",
+    "name": "Buque de guerra de minas",
+    "description": "Representa una plataforma de guerra de minas sin subtipo confirmado."
+  },
+  {
+    "set": "30",
+    "code": "120402",
+    "name": "Dragaminas",
+    "description": "Identifica un buque clasificado como dragaminas."
+  },
+  {
+    "set": "30",
+    "code": "120404",
+    "name": "Cazaminas",
+    "description": "Identifica un buque clasificado como cazaminas."
+  },
+  {
+    "set": "30",
+    "code": "120500",
+    "name": "Patrullero genérico",
+    "description": "Representa una plataforma de patrulla sin subtipo confirmado."
+  },
+  {
+    "set": "30",
+    "code": "120501",
+    "name": "Embarcación patrullera",
+    "description": "Designa una embarcación de patrulla."
+  },
+  {
+    "set": "30",
+    "code": "120700",
+    "name": "Vehículo de superficie no tripulado",
+    "description": "Identifica un vehículo naval de superficie sin tripulación."
+  },
+  {
+    "set": "30",
+    "code": "130000",
+    "name": "Buque militar no combatiente",
+    "description": "Representa un buque militar no combatiente de categoría aún no especificada."
+  },
+  {
+    "set": "30",
+    "code": "130100",
+    "name": "Buque auxiliar",
+    "description": "Identifica una plataforma auxiliar naval."
+  },
+  {
+    "set": "30",
+    "code": "130105",
+    "name": "Buque de investigación oceanográfica",
+    "description": "Designa una plataforma naval de investigación oceanográfica."
+  },
+  {
+    "set": "30",
+    "code": "130106",
+    "name": "Buque hidrográfico",
+    "description": "Identifica una plataforma naval dedicada a levantamientos hidrográficos."
+  },
+  {
+    "set": "30",
+    "code": "130107",
+    "name": "Buque hospital militar",
+    "description": "Designa un buque hospital dentro de la categoría militar no combatiente."
+  },
+  {
+    "set": "30",
+    "code": "130110",
+    "name": "Buque de reabastecimiento de combustible",
+    "description": "Identifica un petrolero naval de reabastecimiento."
+  },
+  {
+    "set": "30",
+    "code": "130111",
+    "name": "Buque de reparaciones",
+    "description": "Designa un buque auxiliar de reparaciones."
+  },
+  {
+    "set": "30",
+    "code": "130113",
+    "name": "Remolcador oceánico militar",
+    "description": "Identifica un remolcador oceánico dentro de las plataformas auxiliares militares."
+  },
+  {
+    "set": "30",
+    "code": "140000",
+    "name": "Plataforma civil de superficie",
+    "description": "Representa una plataforma civil sin tipo específico confirmado."
+  },
+  {
+    "set": "30",
+    "code": "140100",
+    "name": "Buque mercante",
+    "description": "Identifica un mercante sin subtipo especificado."
+  },
+  {
+    "set": "30",
+    "code": "140101",
+    "name": "Carguero",
+    "description": "Designa un buque de carga general."
+  },
+  {
+    "set": "30",
+    "code": "140102",
+    "name": "Portacontenedores",
+    "description": "Designa un buque mercante portacontenedores."
+  },
+  {
+    "set": "30",
+    "code": "140105",
+    "name": "Ferry",
+    "description": "Identifica un ferry o transbordador."
+  },
+  {
+    "set": "30",
+    "code": "140109",
+    "name": "Petrolero civil",
+    "description": "Designa un buque mercante petrolero o tanque."
+  },
+  {
+    "set": "30",
+    "code": "140110",
+    "name": "Buque de pasajeros",
+    "description": "Identifica un buque destinado al transporte de pasajeros."
+  },
+  {
+    "set": "30",
+    "code": "140200",
+    "name": "Pesquero",
+    "description": "Representa una embarcación pesquera sin subtipo especificado."
+  },
+  {
+    "set": "30",
+    "code": "140300",
+    "name": "Buque de vigilancia policial",
+    "description": "Identifica una plataforma naval de aplicación de la ley."
+  },
+  {
+    "set": "30",
+    "code": "140400",
+    "name": "Embarcación recreativa a vela",
+    "description": "Designa una embarcación recreativa de propulsión a vela."
+  },
+  {
+    "set": "30",
+    "code": "140500",
+    "name": "Embarcación recreativa a motor",
+    "description": "Designa una embarcación recreativa de propulsión a motor."
+  },
+  {
+    "set": "35",
+    "code": "000000",
+    "name": "Contacto subsuperficial genérico",
+    "description": "Representa un contacto bajo la superficie sin clasificación específica. Es el respaldo para códigos subsuperficiales no incorporados."
+  },
+  {
+    "set": "35",
+    "code": "110000",
+    "name": "Plataforma militar subsuperficial",
+    "description": "Identifica una plataforma militar bajo la superficie sin tipo específico confirmado."
+  },
+  {
+    "set": "35",
+    "code": "110100",
+    "name": "Submarino",
+    "description": "Identifica un submarino sin declarar una condición adicional."
+  },
+  {
+    "set": "35",
+    "code": "110101",
+    "name": "Submarino en superficie",
+    "description": "Designa un submarino reportado en superficie, conservando su clasificación subsuperficial."
+  },
+  {
+    "set": "35",
+    "code": "110102",
+    "name": "Submarino en snorkel",
+    "description": "Designa un submarino cuya condición de snorkel ha sido informada por la aplicación."
+  },
+  {
+    "set": "35",
+    "code": "110103",
+    "name": "Submarino posado en el fondo",
+    "description": "Designa un submarino reportado como posado sobre el fondo."
+  },
+  {
+    "set": "35",
+    "code": "110200",
+    "name": "Otro sumergible militar",
+    "description": "Representa un sumergible militar que no está clasificado como submarino."
+  },
+  {
+    "set": "35",
+    "code": "110400",
+    "name": "Vehículo submarino no tripulado militar",
+    "description": "Identifica un AUV/UUV militar; el SDK no determina su autonomía ni su misión."
+  },
+  {
+    "set": "35",
+    "code": "110500",
+    "name": "Buzo militar",
+    "description": "Designa un buzo militar reportado por una fuente externa."
+  },
+  {
+    "set": "35",
+    "code": "120000",
+    "name": "Plataforma civil subsuperficial",
+    "description": "Representa un contacto civil bajo la superficie sin tipo específico confirmado."
+  },
+  {
+    "set": "35",
+    "code": "120100",
+    "name": "Sumergible civil",
+    "description": "Identifica una plataforma sumergible civil."
+  },
+  {
+    "set": "35",
+    "code": "120200",
+    "name": "Vehículo submarino no tripulado civil",
+    "description": "Designa un AUV/UUV civil, independiente de su afiliación."
+  },
+  {
+    "set": "35",
+    "code": "120300",
+    "name": "Buzo civil",
+    "description": "Identifica un buzo civil reportado por la aplicación."
+  }
+]
